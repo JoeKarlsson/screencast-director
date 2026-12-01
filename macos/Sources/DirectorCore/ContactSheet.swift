@@ -58,7 +58,6 @@ public enum ContactSheet {
 
   /// Frames on one sheet: `columns` across (as many as fit 1920 px, at least 4) and five rows.
   public static func layout(frameWidth: Int, frameHeight: Int) -> (thumb: CGSize, columns: Int, perSheet: Int) {
-    // Each frame fits a 480 x 360 box.
     let scale = min(480 / Double(frameWidth), 360 / Double(frameHeight))
     let thumb = CGSize(width: (Double(frameWidth) * scale).rounded(), height: (Double(frameHeight) * scale).rounded())
     let columns = max(4, 1920 / Int(thumb.width + gap))
@@ -90,7 +89,6 @@ public enum ContactSheet {
       ctx.draw(item.image, in: CGRect(x: x, y: top - thumb.height, width: thumb.width, height: thumb.height))
       let text = NSAttributedString(string: item.label, attributes: [.init(kCTFontAttributeName as String): font, .init(kCTForegroundColorAttributeName as String): white])
       let line = CTLineCreateWithAttributedString(text)
-      // Long labels are cut to the frame's width.
       let fitted = CTLineCreateTruncatedLine(line, thumb.width, .end, CTLineCreateWithAttributedString(NSAttributedString(string: "…", attributes: text.attributes(at: 0, effectiveRange: nil)))) ?? line
       ctx.textPosition = CGPoint(x: x, y: top - thumb.height - 24)
       CTLineDraw(fitted, ctx)

@@ -69,7 +69,6 @@ final class AISettings: ObservableObject {
     syncSetting(self, \.model, d.string(forKey: "ai.model") ?? "")
   }
 
-  // Keys live in the Keychain, one per provider.
   func key(for p: AIProvider) -> String { Keychain.get(p.rawValue) ?? "" }
   func setKey(_ value: String, for p: AIProvider) {
     if value.isEmpty { Keychain.delete(p.rawValue) } else { Keychain.set(value, for: p.rawValue) }

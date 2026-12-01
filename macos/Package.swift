@@ -11,7 +11,7 @@ let package = Package(
     .target(name: "DirectorCore", path: "Sources/DirectorCore", swiftSettings: [.swiftLanguageMode(.v6)]),
     // Headless CLI: analyze, plan, describe, render. Bundled in the app so Claude can run it.
     .executableTarget(name: "director", dependencies: ["DirectorCore"], path: "Sources/director", swiftSettings: [.swiftLanguageMode(.v6)]),
-    // Swift 5 mode still: the capture delegates (BrollRecorder, MicCheck, CameraCheck, Recorder) need
+    // Swift 5 mode, TODO(#1): the capture delegates (BrollRecorder, MicCheck, CameraCheck, Recorder) need
     // their thread handoffs reworked before strict concurrency checking can be turned on here.
     .executableTarget(name: "ScreencastDirector", dependencies: ["DirectorCore"], path: "Sources/ScreencastDirector"),
   ],

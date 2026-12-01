@@ -59,7 +59,7 @@ final class FilmstripCache: ObservableObject, @unchecked Sendable {
     generator.requestedTimeToleranceAfter = tol
   }
 
-  /// The bucket size for tiles `tileSeconds` apart: a power-of-two multiple of `finest`.
+  /// The bucket size for tiles `t` seconds apart: a power-of-two multiple of `finest`.
   func step(forTileSeconds t: Double) -> Double {
     var s = finest
     while s * 2 <= t { s *= 2 }

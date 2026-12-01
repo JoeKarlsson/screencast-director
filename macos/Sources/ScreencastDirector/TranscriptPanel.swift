@@ -89,7 +89,6 @@ struct TranscriptView: View {
           if found.indices.contains(ui.hit) { withAnimation(Theme.Motion.move) { scroll.scrollTo(found[ui.hit], anchor: .center) } }
         }
         .onChange(of: playhead.word) { _, w in
-          // Keep the spoken word in view while playing.
           if project.isPlaying, let w { scroll.scrollTo(w, anchor: .center) }
         }
       }
