@@ -189,7 +189,11 @@ public enum Secrets: Sendable {
           unread += 1
           continue
         }
-        samples.append((actual.seconds, read(frame)))
+        guard let hits = try? read(frame) else {   // an OCR failure is a frame nobody checked, not a clean one
+          unread += 1
+          continue
+        }
+        samples.append((actual.seconds, hits))
         lastRead = t
       } else if let previous = samples.last {
         samples.append((t, previous.hits))
@@ -207,11 +211,11 @@ public enum Secrets: Sendable {
   }
 
   /// Every secret in a frame, boxed tightly around the secret itself.
-  static func read(_ image: CGImage) -> [Hit] {
+  static func read(_ image: CGImage) throws -> [Hit] {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.usesLanguageCorrection = false
-    try? VNImageRequestHandler(cgImage: image).perform([request])
+    try VNImageRequestHandler(cgImage: image).perform([request])
     var out: [Hit] = []
     for obs in request.results ?? [] {
       guard let candidate = obs.topCandidates(1).first else { continue }

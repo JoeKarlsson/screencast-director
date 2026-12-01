@@ -111,8 +111,13 @@ enum Claude {
     // could ask for that); the app's file poll then picks up the corrected plan.
     if let before, let after = try? Plan.load(planURL) {
       let (safe, reverted) = PathSafety.sanitize(after, previous: before, project: project)
-      if !reverted.isEmpty, (try? safe.write(to: planURL)) != nil {
-        onEvent(.text("Kept the previous \(reverted.joined(separator: ", ")): the edit pointed outside the project folder."))
+      if !reverted.isEmpty {
+        do {
+          try safe.write(to: planURL)
+          onEvent(.text("Kept the previous \(reverted.joined(separator: ", ")): the edit pointed outside the project folder."))
+        } catch {
+          onEvent(.text("WARNING: couldn't undo an edit that pointed outside the project folder (\(reverted.joined(separator: ", "))): \(error.localizedDescription)"))
+        }
       }
     }
     return Outcome(status: p.terminationStatus, errors: errors.text, session: session.id)

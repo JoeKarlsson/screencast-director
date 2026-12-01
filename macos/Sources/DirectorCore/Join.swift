@@ -105,7 +105,7 @@ public enum Join: Sendable {
       camera: withCamera ? Plan.Camera(video: "camera.mp4", offset: 0) : nil,
       cursorHidden: projects.allSatisfy { $0.source.cursorHidden == true } ? true : nil)
     source.joins = Array(starts.dropFirst())
-    if let real = try? await AVURLAsset(url: out.appendingPathComponent("screen.mp4")).load(.duration).seconds { source.duration = real }
+    source.duration = try await AVURLAsset(url: out.appendingPathComponent("screen.mp4")).load(.duration).seconds   // unreadable = a broken join
     let enc = JSONEncoder()
     enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     try enc.encode(source).write(to: out.appendingPathComponent("source.json"))
