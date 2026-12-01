@@ -8,6 +8,7 @@ Each release lists what changed for people using the app or the CLI. The version
 - The secret scan counts a frame it couldn't read as unread (and warns) instead of treating it as clean.
 - Joining recordings fails if the joined video can't be read, instead of saving a project with an estimated length.
 - A failed Ask history save, a failed loudness measurement, or a failed undo of a Claude edit that pointed outside the project now shows a notice.
+- An animation image (a logo, a picture) that won't load is named in a warning, like a font that won't, instead of leaving a gap in the clip without a word.
 
 ### Animations
 - `director animate` warns about text inside an animation that leaves before it can be read: each piece must stay on screen in one stretch for 0.3 s a word plus 0.5 s, and at least 1.5 s, the same bar as annotation labels. A counter ticking up counts as one piece.

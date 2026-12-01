@@ -479,10 +479,11 @@ window.init = async function (config) {
   if (config.accent) root.setProperty("--accent", config.accent);
   if (config.paper) root.setProperty("--paper", config.paper);
   if (config.ink) root.setProperty("--ink", config.ink);
-  // A font that won't load leaves the system font in its place; the renderer warns about each one.
-  const fontProblems = [];
+  // A font that won't load leaves the system font in its place, and an image that won't decode is
+  // missing from the clip; the renderer warns about each one.
+  const problems = [];
   for (const f of config.fonts || []) {
-    try { document.fonts.add(await new FontFace(f.family, `url("${f.url}")`).load()); } catch (e) { fontProblems.push(`${f.family} didn't load (${String(e.message || e).trim()})`); }
+    try { document.fonts.add(await new FontFace(f.family, `url("${f.url}")`).load()); } catch (e) { problems.push(`font ${f.family} didn't load (${String(e.message || e).trim()}); the system font stands in, so fix or remove it in the look's fontFiles`); }
   }
   if (config.titleFont) root.setProperty("--title", `"${config.titleFont}", Georgia, serif`);
   if (config.bodyFont) root.setProperty("--body", `"${config.bodyFont}", "Helvetica Neue", sans-serif`);
@@ -515,7 +516,9 @@ window.init = async function (config) {
   // Decoded while painting: WebKit otherwise re-decodes an image in the background whenever its drawn
   // size changes (a camera push), and a snapshot taken meanwhile leaves the image out.
   for (const i of document.images) i.decoding = "sync";
-  await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+  await Promise.all([...document.images].map(i => i.decode().catch(e => {
+    problems.push(`image ${i.src.split("/").pop().slice(0, 80)} didn't load (${String(e.message || e).trim()}); it's missing from the clip`);
+  })));
   window.seek(0);
-  return fontProblems;
+  return problems;
 };

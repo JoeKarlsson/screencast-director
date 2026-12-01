@@ -376,4 +376,6 @@ if not red(w // 4): sys.exit("FAIL: a logo from logos.json didn't load in the an
 if red(3 * w // 4): sys.exit("FAIL: the animation page loaded a local file outside the app's animation folder")
 print("ok: the animation page loads its logos and no other local file")
 PY
+grep -q "^WARNING: .*image outside-red.png didn't load" "$TMP/probe.txt" || { echo "FAIL: an image the page couldn't load wasn't reported: $(cat "$TMP/probe.txt")" >&2; exit 1; }
+echo "ok: an image that won't load is named ($(grep -m1 'image outside-red' "$TMP/probe.txt" | cut -c1-120))"
 echo "animation checks passed"
