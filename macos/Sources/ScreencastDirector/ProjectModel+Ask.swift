@@ -229,8 +229,12 @@ extension ProjectModel {
     let saved = asks.filter { !$0.running }.suffix(50).map {
       SavedAsk(id: $0.id, instruction: $0.instruction, reply: $0.reply, log: $0.steps, seconds: $0.seconds, rewound: $0.rewound ? true : nil)
     }
-    try? FileManager.default.createDirectory(at: asksURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try? JSONEncoder().encode(Array(saved)).write(to: asksURL, options: .atomic)
+    do {
+      try FileManager.default.createDirectory(at: asksURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try JSONEncoder().encode(Array(saved)).write(to: asksURL, options: .atomic)
+    } catch {
+      Notices.shared.show(error, "Couldn't save the Ask history")
+    }
     // Every ask in memory keeps its checkpoint, including one that's running and not saved yet.
     do {
       try AskCheckpoints.prune(keeping: Set(asks.map(\.id)), planURL: planURL)

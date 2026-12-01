@@ -159,7 +159,11 @@ final class ProjectModel: ObservableObject {
     plan = p
     rebuild(now: true)
     if levels.isEmpty, let project {
-      Task { @MainActor in self.levels = (try? await Analyzer.loudness(project, video: p.source.video)) ?? [] }
+      Task { @MainActor in
+        do { self.levels = try await Analyzer.loudness(project, video: p.source.video) } catch {
+          Notices.shared.show(error, "Couldn't measure loudness (the waveform and silence trimming need it)")
+        }
+      }
     }
   }
 
