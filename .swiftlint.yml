@@ -54,3 +54,11 @@ custom_rules:
     regex: 'withAnimation\s*(\{|\(\.)|\.animation\(\.|\.(snappy|bouncy|spring)\b'
     message: "Use Theme.Motion.enter/exit/move or Theme.Motion.allowed(...) so Reduce Motion is respected"
     severity: error
+  # Comments that excuse unfinished code (~/.claude/knowledge/excuse-comments.md): finish the code,
+  # or open an issue and link it on the same line, like TODO(#12).
+  excuse_comments:
+    name: "Excuse comments"
+    regex: '(?:(?i:\b(?:for now\b|hacky?\b|kludge|stopgap|band-?aid|quick (?:fix|hack)|good enough|not (?:yet )?implemented|temporar(?:y|ily) (?:fix|workaround|hack|solution|measure|patch|disabl|skip|bypass|hard-?cod)|(?:will|we''ll|to) (?:fix|enhance|implement|handle|clean up|improve)(?: (?:this|it|that))? later|placeholder (?:implementation|logic|code|until)\b))|\b(?:TODO|FIXME|XXX)\b)(?![^\n]*(?:#\d+|https?://))'
+    match_kinds: [comment, doccomment]
+    message: "Excuse comment: finish the code, or open an issue and write TODO(#N)"
+    severity: error
