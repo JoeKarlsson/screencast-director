@@ -154,11 +154,11 @@ private func settingsDriftCheck() {
   let appSources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../Sources/ScreencastDirector")
   let files = (try? FileManager.default.contentsOfDirectory(at: appSources, includingPropertiesForKeys: nil)) ?? []
   expect(files.count > 10, "the app's sources are found for the settings check (\(appSources.path))")
-  // UserDefaults calls (`UserDefaults.standard.x(...)`, or `d.x(...)` on a settings object's own),
+  // UserDefaults calls (`AppPreferences.defaults.x(...)`, or `d.x(...)` on a settings object's own),
   // with a literal key ("fps") or one held in a constant (originKey).
   guard
     let pattern = try? NSRegularExpression(
-      pattern: #"(?:UserDefaults\.standard|\bd)\.\w+\([^\n]*?forKey: (?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))"#)
+      pattern: #"(?:AppPreferences\.defaults|\bd)\.\w+\([^\n]*?forKey: (?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))"#)
   else { return expect(false, "the settings key pattern compiles") }
   var keys = Set<String>()
   for file in files where file.pathExtension == "swift" {

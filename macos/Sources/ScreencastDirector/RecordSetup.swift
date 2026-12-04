@@ -164,7 +164,6 @@ struct RecordSetupView: View {
     .padding(Theme.Space.l)
     .frame(width: 520)
     .glassCard(cornerRadius: Theme.panelCorner)
-    .tint(Theme.accent)
   }
 
   /// The camera as it will be recorded, mirrored like the recording widget's.
@@ -206,6 +205,7 @@ struct RecordSetupView: View {
           .controlSize(.small)
           .disabled(!settings.useCamera || cameraCheck.state == .checking)
           .help("Check the camera's white balance again")
+          .accessibilityLabel("Check the camera's white balance again")
       }
       // Capped so the box keeps its height; the full text is in the tooltip.
       Text(whiteBalanceText).font(.caption).foregroundStyle(.secondary).lineLimit(5).help(whiteBalanceText)

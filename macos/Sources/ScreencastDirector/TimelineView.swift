@@ -5,6 +5,8 @@ import SwiftUI
 struct TimelineView: View {
   @ObservedObject var project: ProjectModel
   @ObservedObject var ui: TimelineUI
+  @Environment(\.colorScheme) var colorScheme
+  @Environment(\.colorSchemeContrast) var contrast
 
   /// Width of the track header column.
   static let headerWidth: CGFloat = 76
@@ -127,7 +129,7 @@ struct TimelineView: View {
       ForEach(rows.visible.filter { $0 != .ruler }, id: \.self) { t in
         HStack(spacing: Theme.Space.xs) {
           Image(systemName: t.icon)
-            .font(Theme.font(t == .words ? .micro : .label, .semibold))
+            .font(Theme.font(.label, .semibold))
             .foregroundStyle(t.color)
             .frame(width: 14)
           Text(t.label)
@@ -190,7 +192,7 @@ struct TimelineView: View {
   /// the ruler above it.
   func dragTip(start: Double, end: Double) -> some View {
     Text("\(fmtTime(axis(start))) – \(fmtTime(axis(end)))")
-      .font(Theme.font(.micro, .semibold, mono: true))
+      .font(Theme.font(.label, .semibold, mono: true))
       .foregroundStyle(.white)
       .padding(.horizontal, Theme.Space.s)
       .padding(.vertical, 2)

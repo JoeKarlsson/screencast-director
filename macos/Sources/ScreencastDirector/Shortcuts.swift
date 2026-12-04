@@ -70,7 +70,7 @@ struct Shortcut {
     .init(group: "Zoom", keys: "-", title: "Decrease zoom level", key: .char("-"), modifiers: []) { p, _ in p.nudgeZoom(-0.2) },
     .init(group: "Zoom", keys: "⌘D", title: "Duplicate zoom", key: .char("d"), modifiers: .command) { p, _ in p.duplicateZoom() },
     // Layouts
-    .init(group: "Camera layout", keys: "⌃L", title: "Add layout at playhead", key: .char("l"), modifiers: .control) { p, _ in
+    .init(group: "Camera layout", keys: "⇧L", title: "Add layout at playhead", key: .char("l"), modifiers: .shift) { p, _ in
       p.addLayout(.pip)
     },
     .init(group: "Camera layout", keys: "1", title: "Camera bubble", key: .char("1"), modifiers: []) { p, _ in p.setLayoutMode(.pip) },

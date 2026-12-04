@@ -28,7 +28,7 @@ Press ⌃⌥⌘R from any app, or use the menu bar button. ScreenCaptureKit reco
 
 When you stop, the app transcribes with whisper.cpp, drafts a plan and opens a live preview.
 
-- **Retakes:** flubbed a line? Press ⌃⌥⌘M (or File > Mark Retake) and say it again. The draft cuts the phrase before the mark, back to the last pause or sentence end (at most 6 s), and keeps the redo. `director describe` lists the marks, and the menu bar flashes RETAKE so you know it took. The hotkeys never show up as shortcut chips.
+- **Retakes:** flubbed a line? Press ⌃⌥⌘M (or Record > Mark Retake) and say it again. The draft cuts the phrase before the mark, back to the last pause or sentence end (at most 6 s), and keeps the redo. `director describe` lists the marks, and the menu bar flashes RETAKE so you know it took. The hotkeys never show up as shortcut chips.
 - **One window:** Settings > Capture records a single window instead of the whole display: crisper text and smaller files. Clicks and the cursor are logged relative to that window, so zooms land in the right place. Window IDs don't survive a relaunch, so the setting goes back to Whole display each time the app starts.
 - **FollowSpot scripts:** if FollowSpot is running when you stop, the script it has open is saved as `script.md` in the recording. The draft then keeps only the last take of each script line you read more than once (two halves of one long line both stay), and the AI editor is told to keep the best take of each line.
 - **Smooth cursor** (Settings, on by default): the recording leaves out the real pointer, and the video draws one from the mouse log instead, smoothed so hand jitter disappears, scaled with zoom and pulsing on clicks. It fades out after resting 1.5 s and back in when you move it. The Cursor & Overlays tab's **Cursor** section hides it, changes its size and smoothing, or keeps it on screen while it rests (Hide when still, `plan.cursor.idleHide`). Older recordings keep their own cursor.
@@ -43,7 +43,7 @@ When you stop, the app transcribes with whisper.cpp, drafts a plan and opens a l
 - **Inspector:** the Selection tab edits the selected item: a clip's speed, a zoom's level and focus (drag on a frame of the recording), a layout's mode, a title's text, and so on. Zooms, punch-ins, layouts, B-roll, animations and effect ranges have a **Label**, which their timeline bar shows and the AI reads. The other tabs are Background & Frame, Camera, Audio, Cursor & Overlays, Format and Transcript. Sections that don't apply to the video fold or hide: the bubble settings fold when no layout shows the bubble, caption settings hide while captions are off.
 - **Transcript:** the Transcript tab shows what you said as text. Cut words are struck through, sped-up words are orange. Click a word to jump there; shift-click another to select the run, then press Cut (or ⌫). A cut takes the pause after the words too, up to 70 ms before the next word, so a deletion leaves one pause instead of two. Select struck-through words and press Restore to put them back. With a camera, **Embed** puts the longest selected word big behind you on the full camera for 1.5 s (a caption embed); the Captions section lists them, and clicking one removes it. **Use as B-roll** makes B-roll of the selected moment, shown in place of the live camera (or screen) with the same framing; drag it on the timeline to where it should show, for a J or L cut or to cover a jump cut. Its inspector shows which moment it plays: **Moment at Playhead** picks another, and Screen or Camera switches what it shows when they're separate files.
 - **Undo:** ⌘Z undoes any edit, including the AI's.
-- **Version history:** every change to `plan.json` (yours, the AI's or another tool's) first saves the previous version to `.history/` in the recording's folder, keeping the newest 30. **… > Version History…** lists them with their length and what differs from now; Restore is undoable.
+- **Version history:** every change to `plan.json` (yours, the AI's or another tool's) first saves the previous version to `.history/` in the recording's folder, keeping the newest 30. **File > Version History…** lists them with their length and what differs from now; Restore is undoable.
 - **Camera motion:** zooms start moving about 0.3 s before the zoom begins and settle on a longer, softer tail. While the camera pans, the screen is motion blurred in the direction of travel (capped, and only during moves).
 
 ## Camera, sound and pauses
@@ -130,7 +130,7 @@ They follow Screen Studio's defaults. ⌘/ lists them all.
 |---|---|
 | Playback | Space plays, J/K/L shuttle, ← → step a frame (⇧ for a second), ⌘← ⌘→ jump to start or end |
 | Clips | C splits, ⌫ removes, X removes back to the previous cut, S changes speed |
-| Zoom and layout | = and − change zoom level, ⌘D duplicates a zoom, 1-4 set the camera layout, ⌃L adds a layout |
+| Zoom and layout | = and − change zoom level, ⌘D duplicates a zoom, 1-4 set the camera layout, ⇧L adds a layout |
 | Timeline and export | ⌘= and ⌘− zoom the timeline, ⌘⇧E exports |
 | Additions | Z adds a zoom, T adds a title |
 

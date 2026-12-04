@@ -5,22 +5,26 @@ import SwiftUI
 /// inspector's icons and headers use the same ones), corner radii, and Liquid Glass with a
 /// material fallback for macOS 15.
 enum Theme {
-  /// The app's accent: the indigo of the icon.
-  static let accent = Color(red: 0.42, green: 0.36, blue: 0.92)
+  /// The accent the user picked in System Settings (the icon's indigo stays on the icon).
+  static let accent = Color.accentColor
   static let clip = Color.blue
   static let audio = Color.green
   static let words = Color.secondary
   static let zoom = Color.purple
   static let layout = Color.teal
-  static let title = Color.orange
+  static let title = Color.brown
   static let mark = Color.pink
   static let broll = Color.indigo
-  static let animation = Color(red: 0.93, green: 0.62, blue: 0.05)
+  /// Amber, a shade darker in light mode so it holds up on white.
+  static let animation = Color(nsColor: NSColor(name: nil) { appearance in
+    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+      ? NSColor(srgbRed: 1, green: 0.72, blue: 0.2, alpha: 1) : NSColor(srgbRed: 0.8, green: 0.52, blue: 0, alpha: 1)
+  })
   static let sfx = Color.mint
   static let effect = Color.cyan
   static let punchIn = Color.yellow
   static let recording = Color.red
-  static let ai = Color.orange
+  static let ai = Color.accentColor
   /// Status: all set, needs attention, failed.
   static let ok = Color.green
   static let warning = Color.orange
@@ -28,7 +32,7 @@ enum Theme {
   /// A cut part of the recording.
   static let cut = Color.gray
   /// A sped-up clip or word.
-  static let fast = Color.orange
+  static let fast = Color.yellow
 
   /// Radii that nest: a button inside a control inside a card inside a panel.
   static let corner: CGFloat = 6
@@ -45,10 +49,10 @@ enum Theme {
     static let xl: CGFloat = 24
   }
 
-  /// The type scale: micro and label are the timeline's bar and ruler text, the rest is everything
-  /// else. `mono` gives timecodes, durations and sizes even-width digits.
+  /// The type scale: label is the timeline's bar and ruler text (10 pt, macOS's minimum), the rest
+  /// is everything else. `mono` gives timecodes, durations and sizes even-width digits.
   enum TextSize: CGFloat {
-    case micro = 9, label = 10, caption = 11, small = 12, body = 13, title = 16
+    case label = 10, caption = 11, small = 12, body = 13, title = 16
   }
 
   static func font(_ size: TextSize, _ weight: Font.Weight = .regular, design: Font.Design = .default, mono: Bool = false) -> Font {
@@ -97,19 +101,51 @@ extension View {
   }
 
   /// A choice tile (layouts, motion styles, presets): accent-filled and outlined when chosen.
-  func selectableTile(on: Bool) -> some View {
-    foregroundStyle(on ? Theme.accent : Color.primary)
-      .background(RoundedRectangle(cornerRadius: Theme.controlCorner, style: .continuous).fill(on ? Theme.accent.opacity(0.14) : Color.primary.opacity(0.04)))
-      .overlay(
-        RoundedRectangle(cornerRadius: Theme.controlCorner, style: .continuous)
-          .strokeBorder(on ? Theme.accent : Color.primary.opacity(0.08), lineWidth: on ? 1.5 : 1))
-  }
+  func selectableTile(on: Bool) -> some View { modifier(SelectableTile(on: on)) }
 
   /// A grouped box for a block of related controls (inspector sections, setup rows).
-  func card(padding: CGFloat = 12) -> some View {
-    self.padding(padding)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(
-        RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous).fill(Color.primary.opacity(0.045)))
+  func card(padding: CGFloat = 12) -> some View { modifier(Card(padding: padding)) }
+}
+
+/// Faint fills and strokes get a real separator outline under Increase Contrast.
+private struct SelectableTile: ViewModifier {
+  let on: Bool
+  @Environment(\.colorSchemeContrast) private var contrast
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Theme.controlCorner, style: .continuous)
+    let edge = contrast == .increased ? Color(nsColor: .separatorColor) : Color.primary.opacity(0.08)
+    return content.foregroundStyle(on ? Theme.accent : Color.primary)
+      .background(shape.fill(on ? Theme.accent.opacity(0.14) : Color.primary.opacity(0.04)))
+      .overlay(shape.strokeBorder(on ? Theme.accent : edge, lineWidth: on ? 1.5 : 1))
   }
+}
+
+private struct Card: ViewModifier {
+  let padding: CGFloat
+
+  func body(content: Content) -> some View {
+    content.padding(padding)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous).fill(Color.primary.opacity(0.045)))
+      .contrastOutline(cornerRadius: Theme.cardCorner)
+  }
+}
+
+/// A separator-colored outline, only under Increase Contrast: for boxes drawn with a faint fill.
+private struct ContrastOutline: ViewModifier {
+  let cornerRadius: CGFloat
+  @Environment(\.colorSchemeContrast) private var contrast
+
+  func body(content: Content) -> some View {
+    content.overlay {
+      if contrast == .increased {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).strokeBorder(Color(nsColor: .separatorColor))
+      }
+    }
+  }
+}
+
+extension View {
+  func contrastOutline(cornerRadius: CGFloat) -> some View { modifier(ContrastOutline(cornerRadius: cornerRadius)) }
 }

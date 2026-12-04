@@ -4,6 +4,25 @@ Each release lists what changed for people using the app or the CLI. The version
 
 ## Unreleased
 
+### Look and feel
+- Buttons, toggles and highlights follow the accent color you picked in System Settings instead of a fixed indigo.
+- Timeline labels pick black or white text by measured contrast, so they stay readable on light bars in both light and dark mode. Increase Contrast draws bars at full strength and outlines tabs and thumbnails.
+- The smallest text in the app is now 10 pt; the 8 and 9 pt labels are gone.
+- The home screen's sort menu shows its full label, the sidebar never cuts off a recording's length, and "New"/"Exported" on a gallery card sit on a dark pill so they read over any thumbnail.
+
+### Menus and shortcuts
+- New Record and Clip menus, and the editor's File and View menus now hold Export, Publish, Re-analyze, Version History, Show in Finder, Show Transcript and timeline zoom. The toolbar's "More" menu is gone; everything in it is in the menu bar.
+- The menu bar record button can be turned off in Settings.
+- Adding a camera layout at the playhead is now ⇧L (it was ⌃L; Mac apps leave Control shortcuts to the system).
+
+### Library
+- Move to Trash no longer asks first: the recording goes to the Trash with an Undo button in the notice.
+- Recently opened projects that were moved or deleted no longer show up.
+
+### Accessibility
+- VoiceOver names every icon-only button (close, dismiss, reorder, remove logo, camera corners, white balance refresh, the inspector's choice rows).
+- The flash-frame warning says how long the shot is, where it is, and jumps there; warnings use a warning icon instead of a checkmark.
+
 ### Reliability
 - The secret scan counts a frame it couldn't read as unread (and warns) instead of treating it as clean.
 - Joining recordings fails if the joined video can't be read, instead of saving a project with an estimated length.

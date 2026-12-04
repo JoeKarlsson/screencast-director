@@ -27,7 +27,7 @@ extension TimelineView {
         }
         .toolMenu()
         .accessibilityLabel("Layout")
-        .help("Change the camera layout from the playhead (⌃L, or 1-4)")
+        .help("Change the camera layout from the playhead (⇧L, or 1-4)")
         iconButton(
           "Punch-in", "plus.viewfinder", help: "Punch in on the camera over the in/out range, or for 1.5 s from the playhead",
           action: project.addPunchIn

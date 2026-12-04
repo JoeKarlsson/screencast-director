@@ -103,7 +103,7 @@ extension TimelineView {
         HStack(spacing: 3) {
           MarkerFlag().fill(selected ? Color.white : Theme.accent).frame(width: 9, height: 12)
           if let label = m.label, !label.isEmpty, ui.pxPerSec > 8 {
-            Text(label).font(Theme.font(.micro, .semibold)).foregroundStyle(Theme.accent).lineLimit(1).fixedSize()
+            Text(label).font(Theme.font(.label, .semibold)).foregroundStyle(Theme.accent).lineLimit(1).fixedSize()
           }
         }
         .contentShape(Rectangle())
@@ -172,7 +172,7 @@ extension TimelineView {
           with: .color(.secondary.opacity(major ? 0.7 : 0.35)))
         if major {
           ctx.draw(
-            Text(fmtTime(t).replacingOccurrences(of: ".0", with: "")).font(Theme.font(.micro, .medium, mono: true))
+            Text(fmtTime(t).replacingOccurrences(of: ".0", with: "")).font(Theme.font(.label, .medium, mono: true))
               .foregroundColor(.secondary),
             at: CGPoint(x: px + 3, y: 7), anchor: .leading)
         }
@@ -254,7 +254,7 @@ extension TimelineView {
         let px = output ? (out ?? 0) / Double(fps) * pps : w.start * pps
         guard px > lastEnd + 2 else { continue }
         let kept = out != nil
-        let text = ctx.resolve(Text(w.text).font(Theme.font(.micro)).foregroundColor(kept ? .primary.opacity(0.85) : .secondary.opacity(0.5)))
+        let text = ctx.resolve(Text(w.text).font(Theme.font(.label)).foregroundColor(kept ? .primary.opacity(0.85) : .secondary.opacity(0.5)))
         let sz = text.measure(in: CGSize(width: 400, height: 20))
         ctx.draw(text, at: CGPoint(x: px + 2, y: 9), anchor: .leading)
         lastEnd = px + sz.width

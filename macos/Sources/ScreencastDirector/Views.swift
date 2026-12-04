@@ -53,14 +53,13 @@ struct MainView: View {
             library: library, setup: setup, posters: PosterCache.shared, ui: home, record: app.showRecordSetup,
             importVideo: app.importVideo, watchTour: app.watchTour
           )
-          .navigationTitle("Screencast Director")
+          .navigationTitle("Recordings")
           .transition(.opacity)
         }
       }
       .animation(Theme.Motion.move, value: library.current?.dir)
       .overlay(alignment: .top) { NoticeBanner(notices: Notices.shared) }
     }
-    .tint(Theme.accent)
     .toolbar {
       ToolbarItem(placement: .navigation) {
         Button(action: recorder.isRecording ? app.toggleRecording : app.showRecordSetup) {

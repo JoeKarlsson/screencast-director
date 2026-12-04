@@ -70,10 +70,19 @@ struct HomeView: View {
         Text("Recent Projects").font(.title2.bold())
         Text("\(library.filtered.count)").font(.title3).foregroundStyle(.secondary)
         Spacer()
-        Picker("Sort By", selection: $library.sort) {
-          ForEach(Library.Sort.allCases) { Text($0.label).tag($0) }
+        // A borderless menu like the sidebar's: a bare Picker here shrank to one letter.
+        Menu {
+          Picker("Sort By", selection: $library.sort) {
+            ForEach(Library.Sort.allCases) { Text($0.label).tag($0) }
+          }
+          .pickerStyle(.inline)
+        } label: {
+          Label(library.sort.label, systemImage: "arrow.up.arrow.down").labelStyle(.titleAndIcon)
         }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
         .fixedSize()
+        .help("Sort recordings")
       }
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 340), spacing: 18, alignment: .top)], alignment: .leading, spacing: 22) {
         ForEach(library.filtered, id: \.self) { url in
@@ -91,7 +100,7 @@ struct HomeView: View {
               Divider()
               Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
               Divider()
-              Button("Move to Trash…") { library.promptDelete(url) }
+              Button("Move to Trash") { library.moveToTrash(url) }
             }
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(url.lastPathComponent)
@@ -226,7 +235,7 @@ struct RecordingCard: View {
             }
           }
           .clipped()
-        StageBadge(stage: info.stage).padding(8)
+        StageBadge(stage: info.stage, onImage: true).padding(8)
         Text(info.duration > 0 ? fmtTime(info.duration) : "")
           .font(.caption.weight(.semibold)).monospacedDigit()
           .padding(.horizontal, 6).padding(.vertical, 2)
@@ -251,23 +260,30 @@ struct RecordingCard: View {
   }
 }
 
-/// New / Exported, readable on a selected (accent-filled) sidebar row too.
+/// New / Exported as plain secondary text, which stays readable on a selected sidebar row and never
+/// truncates (the title gives way instead). `onImage` puts it on the same dark scrim as a card's
+/// duration, since gray text over a thumbnail can vanish.
 struct StageBadge: View {
   let stage: Library.Stage
-  @Environment(\.backgroundProminence) var prominence
+  var onImage = false
 
   var body: some View {
     switch stage {
-    case .new: badge("New", .blue)
+    case .new: label("New")
     case .edited: EmptyView()
-    case .exported: badge("Exported", .green)
+    case .exported: label("Exported")
     }
   }
 
-  private func badge(_ text: String, _ color: Color) -> some View {
-    let onSelection = prominence == .increased
-    return Text(text).font(.caption2.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 2)
-      .background(Capsule().fill(onSelection ? Color.white.opacity(0.25) : color.opacity(0.85)))
-      .foregroundStyle(.white)
+  @ViewBuilder
+  private func label(_ text: String) -> some View {
+    if onImage {
+      Text(text).font(.caption.weight(.semibold))
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(Capsule().fill(.black.opacity(0.6)))
+        .foregroundStyle(.white)
+    } else {
+      Text(text).font(.caption).foregroundStyle(.secondary).fixedSize().layoutPriority(1)
+    }
   }
 }

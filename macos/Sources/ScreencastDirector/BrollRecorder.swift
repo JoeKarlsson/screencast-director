@@ -280,6 +280,7 @@ struct BrollRecorderView: View {
           .buttonStyle(.borderless)
           .disabled(recorder.isRecording || recorder.isSaving)
           .help("Close")
+          .accessibilityLabel("Close")
       }
       Picker("Source", selection: $recorder.source) {
         ForEach(BrollRecorder.Source.allCases) { Text($0.label).tag($0) }
@@ -318,7 +319,6 @@ struct BrollRecorderView: View {
     .padding(14)
     .frame(width: 300)
     .glassCard(cornerRadius: Theme.panelCorner)
-    .tint(Theme.accent)
   }
 
   /// The camera as it records (not mirrored, so text reads the right way), or a note for the screen.

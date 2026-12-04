@@ -748,6 +748,10 @@ struct Checks {
     try? FileManager.default.removeItem(at: lottieRoot)
     // Text contrast: WCAG ratios, and the backdrop is what's around the text, even when its glyphs fill its box.
     expect(abs(TextContrast.ratio([0, 0, 0], [1, 1, 1]) - 21) < 0.01 && abs(TextContrast.ratio([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]) - 1) < 0.01, "contrast runs 1:1 to 21:1")
+    let teal = [0.19, 0.69, 0.78], navy = [0.15, 0.2, 0.55], white = [1.0, 1.0, 1.0], dark = [0.12, 0.12, 0.12]
+    expect(TextContrast.prefersDarkText(on: teal, alpha: 0.7, over: white) && TextContrast.prefersDarkText(on: teal, alpha: 0.7, over: dark),
+      "a teal timeline bar gets dark labels in light and dark mode")
+    expect(!TextContrast.prefersDarkText(on: navy, alpha: 1, over: dark), "a dark bar keeps white labels")
     // A 40x40 white card (premultiplied BGRA) with a black glyph filling 10x10 of a 12x12 text box at (15, 15).
     var textCard = [UInt8](repeating: 255, count: 40 * 40 * 4)
     for y in 15..<25 { for x in 15..<25 { let i = (y * 40 + x) * 4; textCard[i] = 0; textCard[i + 1] = 0; textCard[i + 2] = 0 } }

@@ -1,4 +1,5 @@
 import AppKit
+import DirectorCore
 import SwiftUI
 
 /// The app: the main window (library + editor), Settings, and the menu bar menu. AppDelegate
@@ -6,8 +7,10 @@ import SwiftUI
 @main
 struct ScreencastDirectorApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) var app
+  /// Settings › General's menu bar toggle (AppSettings.showMenuBarIcon), read here so the scene redraws.
+  @AppStorage("showMenuBarIcon", store: AppPreferences.defaults) private var showMenuBarIcon = true
 
-  var body: some Scene {
+  var body: some SwiftUI.Scene {
     Window("Screencast Director", id: "main") {
       MainView(app: app, library: app.library, recorder: app.recorder, setup: app.setup, editor: app.editor)
         .background(WindowAccessor { app.adopt($0) })
@@ -16,10 +19,10 @@ struct ScreencastDirectorApp: App {
     .commands { AppCommands(app: app, recorder: app.recorder, library: app.library, editor: app.editor) }
 
     Settings {
-      SettingsView(settings: app.settings).tint(Theme.accent)
+      SettingsView(settings: app.settings)
     }
 
-    MenuBarExtra {
+    MenuBarExtra(isInserted: $showMenuBarIcon) {
       StatusMenu(app: app, recorder: app.recorder, settings: app.settings, library: app.library)
     } label: {
       StatusLabel(recorder: app.recorder, clock: app.hud.model)
@@ -62,28 +65,39 @@ struct AppCommands: Commands {
       Button("New Recording…") { app.showRecordSetup() }
         .keyboardShortcut("n")
         .disabled(recorder.isRecording)
+      Button("Import Video…") { app.importVideo() }.keyboardShortcut("i")
+      Button("Join Recordings…") { library.promptJoin() }
+      Button("Install Pack…") { ProfileStore.shared.promptInstall() }
+      Button("Refresh Library") { library.refresh() }
+    }
+    CommandGroup(after: .saveItem) {
+      ProjectMenuItems(menu: .file, library: library, editor: editor)
+    }
+    CommandMenu("Record") {
       Button(recorder.isRecording ? "Stop Recording" : "Start Recording") { app.toggleRecording() }
         .keyboardShortcut("r", modifiers: [.control, .option, .command])
       Button(recorder.isPaused ? "Resume Recording" : "Pause Recording") {
         recorder.isPaused ? recorder.resume() : recorder.pause()
       }
       .disabled(!recorder.isRecording)
-      Button("Mark Retake (cut the line I just said)") { app.markRetake() }
+      Button("Mark Retake (Cut the Line I Just Said)") { app.markRetake() }
         .keyboardShortcut("m", modifiers: [.control, .option, .command])
         .disabled(!recorder.isRecording)
       Divider()
-      Button("Import Video…") { app.importVideo() }.keyboardShortcut("i")
       Button("Record B-roll…") { library.current?.recordBroll() }
         .disabled(library.current?.hasPlan != true || recorder.isRecording)
-      Button("Join Recordings…") { library.promptJoin() }
-      Button("Install Pack…") { ProfileStore.shared.promptInstall() }
-      Button("Refresh Library") { library.refresh() }
+    }
+    CommandMenu("Clip") {
+      ProjectMenuItems(menu: .clip, library: library, editor: editor)
     }
     CommandGroup(replacing: .undoRedo) {
       Button("Undo") { app.undoAction() }.keyboardShortcut("z")
       Button("Redo") { app.redoAction() }.keyboardShortcut("z", modifiers: [.command, .shift])
     }
+    SidebarCommands()
     CommandGroup(after: .sidebar) {
+      ProjectMenuItems(menu: .view, library: library, editor: editor)
+      Divider()
       Picker("Sort Recordings By", selection: $library.sort) {
         ForEach(Library.Sort.allCases) { Text($0.label).tag($0) }
       }

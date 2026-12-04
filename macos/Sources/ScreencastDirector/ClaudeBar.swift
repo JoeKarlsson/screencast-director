@@ -67,17 +67,16 @@ struct ClaudeBar: View {
       }
       .padding(.horizontal, Theme.Space.s)
       if project.asks.isEmpty && project.instruction.isEmpty && project.hasPlan {
-        ScrollView(.horizontal, showsIndicators: false) {
+        // The scroller shows that more ideas sit past the edge.
+        ScrollView(.horizontal) {
           HStack(spacing: Theme.Space.s) {
             ForEach(Self.ideas, id: \.self) { idea in
               Button(idea) { project.instruction = idea }
-                .buttonStyle(.plain)
-                .font(.caption)
-                .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.xs)
-                .background(Capsule().fill(Color.primary.opacity(0.06)))
-                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
           }
+          .padding(.bottom, Theme.Space.s)
         }
       }
     }

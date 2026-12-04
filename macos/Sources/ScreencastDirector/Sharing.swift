@@ -6,7 +6,7 @@ import SwiftUI
 /// Endpoint, bucket and public URL live in UserDefaults; the keys live in the Keychain.
 final class SharingSettings: ObservableObject {
   static let shared = SharingSettings()
-  private let d = UserDefaults.standard
+  private let d = AppPreferences.defaults
 
   @Published var endpoint: String { didSet { if !loading { d.set(endpoint, forKey: "s3Endpoint") } } }
   @Published var region: String { didSet { if !loading { d.set(region, forKey: "s3Region") } } }

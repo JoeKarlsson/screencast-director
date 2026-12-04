@@ -64,9 +64,10 @@ extension InspectorView {
         LabeledContent("Corner") {
           HStack(spacing: 4) {
             ForEach(
-              [("topLeft", "arrow.up.left"), ("topRight", "arrow.up.right"), ("bottomLeft", "arrow.down.left"), ("bottomRight", "arrow.down.right")],
+              [("topLeft", "arrow.up.left", "top left"), ("topRight", "arrow.up.right", "top right"),
+               ("bottomLeft", "arrow.down.left", "bottom left"), ("bottomRight", "arrow.down.right", "bottom right")],
               id: \.0
-            ) { corner, symbol in
+            ) { corner, symbol, name in
               Button {
                 project.apply { p in
                   let c = bubbleCorner(corner, plan: p)
@@ -74,7 +75,8 @@ extension InspectorView {
                   p.camera?.bubbleY = c.y
                 }
               } label: { Image(systemName: symbol).frame(width: 22) }
-              .help("Move the bubble to the \(corner.replacingOccurrences(of: "top", with: "top ").replacingOccurrences(of: "bottom", with: "bottom ").lowercased()) corner")
+              .help("Move the bubble to the \(name) corner")
+              .accessibilityLabel("Move the bubble to the \(name) corner")
             }
           }
           .controlSize(.small)

@@ -219,7 +219,7 @@ extension InspectorView {
           Spacer(minLength: 4)
           Button("Change…") { project.chooseLogo { $0.look?.watermark?.image = $1 } }.controlSize(.small)
           Button { project.apply { $0.look?.watermark = nil } } label: { Image(systemName: "xmark.circle.fill") }
-            .buttonStyle(.plain).foregroundStyle(.secondary).help("Remove the logo")
+            .buttonStyle(.plain).foregroundStyle(.secondary).help("Remove the logo").accessibilityLabel("Remove the logo")
         }
         LabeledContent("Corner") {
           ChoiceRow(

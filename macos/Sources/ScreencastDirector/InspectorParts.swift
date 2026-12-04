@@ -32,6 +32,7 @@ struct InspectorTabBar: View {
     }
     .padding(3)
     .background(RoundedRectangle(cornerRadius: Theme.controlCorner, style: .continuous).fill(Color.primary.opacity(0.04)))
+    .contrastOutline(cornerRadius: Theme.controlCorner)
     .frame(maxWidth: .infinity)
   }
 }
@@ -67,6 +68,7 @@ struct ChoiceRow<Value: Hashable>: View {
         }
         .buttonStyle(.plain)
         .help(option.help)
+        .accessibilityLabel(option.label.contains(where: \.isLetter) ? option.label : option.help)
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }

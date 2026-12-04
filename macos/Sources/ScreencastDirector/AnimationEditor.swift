@@ -398,9 +398,9 @@ struct AnimationEditor: View {
         }
         .labelsHidden()
         Spacer(minLength: 0)
-        Button { moveStep(key, k, by: -1) } label: { Image(systemName: "chevron.up") }.disabled(k == 0).help("Earlier in the list")
-        Button { moveStep(key, k, by: 1) } label: { Image(systemName: "chevron.down") }.disabled(k == count - 1).help("Later in the list")
-        Button(role: .destructive) { removeStep(key, k, cue: cueKey) } label: { Image(systemName: "trash") }.help("Remove this step")
+        Button { moveStep(key, k, by: -1) } label: { Image(systemName: "chevron.up") }.disabled(k == 0).help("Earlier in the list").accessibilityLabel("Earlier in the list")
+        Button { moveStep(key, k, by: 1) } label: { Image(systemName: "chevron.down") }.disabled(k == count - 1).help("Later in the list").accessibilityLabel("Later in the list")
+        Button(role: .destructive) { removeStep(key, k, cue: cueKey) } label: { Image(systemName: "trash") }.help("Remove this step").accessibilityLabel("Remove this step")
       }
       .buttonStyle(.borderless)
       if !cueKey.isEmpty { beatRow(cueKey, "On", a) }

@@ -216,8 +216,11 @@ final class ProjectModel: ObservableObject {
     let new = found.filter { f in !reportedFlashes.contains(f) }
     reportedFlashes = found
     guard let first = new.first else { return }
-    let more = new.count > 1 ? " (and \(new.count - 1) more; see describe)" : ""
-    Notices.shared.show("Flash: " + describeFlash(first, plan) + more, error: true, action: "Show") { [weak self] in
+    // Plain words here; `describeFlash` keeps the CLI's detail (source times, shot names).
+    let fps = Double(plan.output.fps), at = fmtTime(first.startF / fps)
+    let length = String(format: "%.1f s", (first.endF - first.startF) / fps)
+    let more = new.count > 1 ? " \(new.count - 1) more like it." : ""
+    Notices.shared.show("A \(length) shot at \(at) blinks between two others.\(more)", warning: true, action: "Go to \(at)") { [weak self] in
       self?.seek(outFrame: first.startF)
     }
   }

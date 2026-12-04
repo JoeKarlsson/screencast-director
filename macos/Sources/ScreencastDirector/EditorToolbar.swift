@@ -15,16 +15,6 @@ struct EditorToolbar: ToolbarContent {
         Button { project.redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
           .disabled(!project.canRedo).help("Redo (⇧⌘Z)")
       }
-      Menu {
-        Button("Re-analyze (keep my edits)") { project.analyzeAndPlan() }
-        Button("Start Over from a Fresh Draft") { project.analyzeAndPlan(force: true) }
-        Button("Check Edit") { project.checkEdit() }
-          .help("Look for cuts that clip a word and shots too short to read")
-        Button("Version History…") { project.showHistory = true }
-        Divider()
-        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([project.planURL]) }
-      } label: { Label("More", systemImage: "ellipsis.circle") }
-        .help("Re-analyze, version history, Show in Finder")
       if project.hasPlan {
         Button { project.openPublish() } label: { Label("Publish", systemImage: "paperplane") }
           .disabled(project.busy)

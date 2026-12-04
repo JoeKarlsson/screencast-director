@@ -65,6 +65,7 @@ public struct AppSetting: Sendable {
     AppSetting(key: "smoothCursor", kind: .bool, defaultValue: "true", help: "smooth the cursor's path"),
     AppSetting(key: "showSelfInRecordings", kind: .bool, defaultValue: "false", help: "record this app's own windows"),
     AppSetting(key: "showRecordingWidget", kind: .bool, defaultValue: "true", help: "floating widget while recording"),
+    AppSetting(key: "showMenuBarIcon", kind: .bool, defaultValue: "true", help: "record button in the menu bar"),
     AppSetting(
       key: "pauseLevel", kind: .choice(PauseLevel.allCases.map(\.rawValue)), defaultValue: "normal", help: "how tightly new drafts cut pauses"),
     AppSetting(key: "polishVoice", kind: .bool, defaultValue: "false", help: "new drafts start with Normalize and Warm voice"),

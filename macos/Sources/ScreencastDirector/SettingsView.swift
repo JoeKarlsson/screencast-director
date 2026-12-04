@@ -126,6 +126,7 @@ struct RecordingSettings: View {
           Text("5 seconds").tag(5)
         }
         Toggle("Show the recording widget", isOn: $settings.showRecordingWidget)
+        Toggle("Show the record button in the menu bar", isOn: $settings.showMenuBarIcon)
         Text("A floating bar with the clock, mic level, camera and Pause, Restart, Discard and Stop. It never appears in the recording.")
           .font(.caption).foregroundStyle(.secondary)
       }

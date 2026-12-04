@@ -17,6 +17,13 @@ public enum TextContrast {
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
   }
 
+  /// Whether black text reads better than white on `tint` drawn at `alpha` over `under` (the
+  /// editor's timeline bars).
+  public static func prefersDarkText(on tint: [Double], alpha: Double, over under: [Double]) -> Bool {
+    let shown = zip(tint, under).map { $0 * alpha + $1 * (1 - alpha) }
+    return ratio(shown, [0, 0, 0]) > ratio(shown, [1, 1, 1])
+  }
+
   /// What's behind a piece of text: the most common color in its box of a premultiplied BGRA frame,
   /// leaving out pixels of the text's own color (`text`, 0-1), since a big bold numeral can cover
   /// most of its box. As straight [r, g, b, alpha]; nil when the box is off the frame.

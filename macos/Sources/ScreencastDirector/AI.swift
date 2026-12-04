@@ -38,7 +38,7 @@ struct EndpointPreset: Identifiable {
 
 final class AISettings: ObservableObject {
   static let shared = AISettings()
-  private let d = UserDefaults.standard
+  private let d = AppPreferences.defaults
 
   @Published var provider: AIProvider { didSet { if !loading { d.set(provider.rawValue, forKey: "ai.provider") } } }
   @Published var anthropicModel: String { didSet { if !loading { d.set(anthropicModel, forKey: "ai.anthropicModel") } } }

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Banners at the top of the main window, instead of modal alerts that stop the whole app.
-/// Information fades after a few seconds; errors stay until closed.
+/// Information and warnings fade after a few seconds; errors stay until closed.
 final class Notices: ObservableObject {
   static let shared = Notices()
 
@@ -10,6 +10,8 @@ final class Notices: ObservableObject {
     let id = UUID()
     let text: String
     let isError: Bool
+    /// Shows the warning sign, like an error, but fades like information.
+    let isWarning: Bool
     var actionLabel: String?
     var action: (() -> Void)?
   }
@@ -17,8 +19,8 @@ final class Notices: ObservableObject {
   @Published private(set) var current: Notice?
   private var dismissWork: DispatchWorkItem?
 
-  func show(_ text: String, error: Bool = false, action: String? = nil, _ run: (() -> Void)? = nil) {
-    current = Notice(text: text, isError: error, actionLabel: action, action: run)
+  func show(_ text: String, error: Bool = false, warning: Bool = false, action: String? = nil, _ run: (() -> Void)? = nil) {
+    current = Notice(text: text, isError: error, isWarning: warning, actionLabel: action, action: run)
     dismissWork?.cancel()
     guard !error else { return }
     let work = DispatchWorkItem { [weak self] in self?.current = nil }
@@ -40,8 +42,8 @@ struct NoticeBanner: View {
     VStack {
       if let n = notices.current {
         HStack(spacing: 10) {
-          Image(systemName: n.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-            .foregroundStyle(n.isError ? Theme.warning : Theme.ok)
+          Image(systemName: n.isError || n.isWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+            .foregroundStyle(n.isError || n.isWarning ? Theme.warning : Theme.ok)
           Text(n.text).textSelection(.enabled).lineLimit(3).fixedSize(horizontal: false, vertical: true)
           if let label = n.actionLabel, let action = n.action {
             Button(label) {
@@ -55,7 +57,7 @@ struct NoticeBanner: View {
           Button(action: notices.dismiss) {
             Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 24, height: 24).contentShape(Rectangle())
           }
-          .buttonStyle(.plain).foregroundStyle(.secondary).help("Dismiss")
+          .buttonStyle(.plain).foregroundStyle(.secondary).help("Dismiss").accessibilityLabel("Dismiss")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

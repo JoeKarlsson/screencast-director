@@ -22,7 +22,7 @@ struct LibrarySidebar: View {
               Divider()
               Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
               Divider()
-              Button("Move to Trash…") { library.promptDelete(url) }
+              Button("Move to Trash") { library.moveToTrash(url) }
             }
         }
       } header: {
@@ -89,6 +89,7 @@ struct LibrarySidebar: View {
       .frame(width: 64, height: 40)
       .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
       .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
+      .contrastOutline(cornerRadius: 5)
       .onAppear { posters.load(url) }
 
       VStack(alignment: .leading, spacing: 2) {
@@ -101,8 +102,8 @@ struct LibrarySidebar: View {
           Text(url.lastPathComponent).lineLimit(2).font(.body)
         }
         HStack(spacing: 6) {
-          Text(info.duration > 0 ? fmtTime(info.duration) : "–").monospacedDigit()
-          Text(info.date.formatted(.dateTime.month(.abbreviated).day()))
+          Text(info.duration > 0 ? fmtTime(info.duration) : "–").monospacedDigit().fixedSize()
+          Text(info.date.formatted(.dateTime.month(.abbreviated).day())).lineLimit(1)  // the date gives way first
           StageBadge(stage: info.stage)
         }
         .font(.caption)

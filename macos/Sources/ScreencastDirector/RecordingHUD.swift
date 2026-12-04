@@ -1,6 +1,7 @@
 import AVFoundation
 import AppKit
 import Combine
+import DirectorCore
 import SwiftUI
 
 // The floating recording widget (Screen Studio style), the countdown before a recording starts,
@@ -24,7 +25,7 @@ final class FloatingPanel: NSPanel {
     hidesOnDeactivate = false
     isReleasedWhenClosed = false
     // `-panelsInScreenshots YES` lets screenshots (docs, UI checks) see the panels.
-    sharingType = UserDefaults.standard.bool(forKey: "panelsInScreenshots") ? .readOnly : .none
+    sharingType = AppPreferences.defaults.bool(forKey: "panelsInScreenshots") ? .readOnly : .none
   }
   override var canBecomeKey: Bool { true }
 
@@ -48,8 +49,8 @@ final class RecordingHUDModel: ObservableObject {
   enum Confirm { case restart, discard }
   @Published var confirming: Confirm?
   /// Just the clock and Stop, for when the full widget is in the way. Remembered.
-  @Published var compact = UserDefaults.standard.bool(forKey: "hudCompact") {
-    didSet { UserDefaults.standard.set(compact, forKey: "hudCompact") }
+  @Published var compact = AppPreferences.defaults.bool(forKey: "hudCompact") {
+    didSet { AppPreferences.defaults.set(compact, forKey: "hudCompact") }
   }
   @Published private(set) var elapsed: TimeInterval = 0
   let recorder: Recorder
@@ -109,7 +110,7 @@ final class RecordingHUD: NSObject, NSWindowDelegate {
     let size = panel.host(RecordingHUDView(model: model, recorder: model.recorder))
     panel.delegate = self
     self.panel = panel
-    if let saved = UserDefaults.standard.string(forKey: originKey).map(NSPointFromString),
+    if let saved = AppPreferences.defaults.string(forKey: originKey).map(NSPointFromString),
       NSScreen.screens.contains(where: { $0.visibleFrame.contains(NSRect(origin: saved, size: size)) }) {
       panel.setFrameOrigin(saved)
     } else if let frame = (screen ?? NSScreen.main)?.visibleFrame {
@@ -138,7 +139,7 @@ final class RecordingHUD: NSObject, NSWindowDelegate {
 
   func windowDidMove(_ notification: Notification) {
     guard let panel, panel.isVisible, panel.alphaValue > 0.9 else { return }
-    UserDefaults.standard.set(NSStringFromPoint(panel.frame.origin), forKey: originKey)
+    AppPreferences.defaults.set(NSStringFromPoint(panel.frame.origin), forKey: originKey)
   }
 }
 

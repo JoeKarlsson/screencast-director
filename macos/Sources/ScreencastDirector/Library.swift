@@ -16,8 +16,10 @@ final class Library: ObservableObject {
   private var transcripts: [URL: String] = [:]
 
   /// When each recording was last opened (standardized path → seconds since 1970), for Recently Opened.
-  @Published private(set) var lastOpened: [String: Double] = UserDefaults.standard.dictionary(forKey: "lastOpened") as? [String: Double] ?? [:] {
-    didSet { UserDefaults.standard.set(lastOpened, forKey: "lastOpened") }
+  /// Recordings deleted or moved since are dropped on load.
+  @Published private(set) var lastOpened: [String: Double] = (AppPreferences.defaults.dictionary(forKey: "lastOpened") as? [String: Double] ?? [:])
+    .filter { FileManager.default.fileExists(atPath: $0.key) } {
+    didSet { AppPreferences.defaults.set(lastOpened, forKey: "lastOpened") }
   }
   /// Recordings, the most recently opened first (the menu bar's Recent list).
   var recentlyOpened: [URL] { byLastOpened(projects, opened: lastOpened) }
@@ -37,8 +39,8 @@ final class Library: ObservableObject {
       }
     }
   }
-  @Published var sort = Sort(rawValue: UserDefaults.standard.string(forKey: "librarySort") ?? "") ?? .recentlyOpened {
-    didSet { UserDefaults.standard.set(sort.rawValue, forKey: "librarySort") }
+  @Published var sort = Sort(rawValue: AppPreferences.defaults.string(forKey: "librarySort") ?? "") ?? .recentlyOpened {
+    didSet { AppPreferences.defaults.set(sort.rawValue, forKey: "librarySort") }
   }
 
   /// Recordings matching the search box (by name, or by anything said in them), in the chosen order.
@@ -91,27 +93,31 @@ final class Library: ObservableObject {
     if wasSelected { selection = dest }
   }
 
-  /// Asks, then moves a recording's folder to the Trash (so Finder's Put Back can restore it).
-  func promptDelete(_ url: URL) {
+  /// Moves a recording's folder to the Trash without asking, as Finder does; the banner's Undo puts
+  /// it back (so does Finder's Put Back).
+  func moveToTrash(_ url: URL) {
     if isWorking(url) {
       Notices.shared.show("\(url.lastPathComponent) is still working. Wait for it to finish, or stop it, before deleting.")
       return
     }
-    let alert = NSAlert()
-    alert.messageText = "Move “\(url.lastPathComponent)” to the Trash?"
-    alert.informativeText = "The recording, its edit and its exports go to the Trash. You can put it back from there."
-    alert.addButton(withTitle: "Move to Trash")
-    alert.addButton(withTitle: "Cancel")
-    presentAlert(alert) { [weak self] response in
-      guard response == .alertFirstButtonReturn, let self else { return }
-      if self.selection == url { self.selection = nil }
+    if selection == url { selection = nil }
+    var trashed: NSURL?
+    do {
+      try FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
+    } catch {
+      Notices.shared.show(error, "Couldn't move \(url.lastPathComponent) to the Trash")
+      return
+    }
+    transcripts[url] = nil
+    refresh()
+    guard let trashed = trashed as URL? else { return }
+    Notices.shared.show("Moved \(url.lastPathComponent) to the Trash.", action: "Undo") { [weak self] in
       do {
-        try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        try FileManager.default.moveItem(at: trashed, to: url)
       } catch {
-        Notices.shared.show(error, "Couldn't move \(url.lastPathComponent) to the Trash")
+        Notices.shared.show(error, "Couldn't put \(url.lastPathComponent) back")
       }
-      self.transcripts[url] = nil
-      self.refresh()
+      self?.refresh()
     }
   }
 

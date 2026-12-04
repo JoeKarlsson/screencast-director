@@ -5,6 +5,18 @@ import SwiftUI
 // Item bars: hover, drag, trim handles, filmstrips and snapping.
 
 extension TimelineView {
+  /// Whether a label on `tint` drawn at `alpha` over the window reads better in black than white.
+  func prefersDarkLabel(on tint: Color, alpha: Double, scheme: ColorScheme) -> Bool {
+    var dark = false
+    NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+      guard let t = NSColor(tint).usingColorSpace(.sRGB), let w = NSColor.windowBackgroundColor.usingColorSpace(.sRGB) else { return }
+      dark = TextContrast.prefersDarkText(
+        on: [t.redComponent, t.greenComponent, t.blueComponent].map(Double.init), alpha: alpha,
+        over: [w.redComponent, w.greenComponent, w.blueComponent].map(Double.init))
+    }
+    return dark
+  }
+
   func setHover(_ sel: Selection, _ inside: Bool) {
     if inside { ui.hover = sel } else if ui.hover == sel { ui.hover = nil }
   }
@@ -36,7 +48,7 @@ extension TimelineView {
     let w = max(3, xEnd(end) - x(start))
     let limits = bounds ?? 0...(project.plan?.source.duration ?? 0)
     let shape = RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
-    let base = selected ? 1 : hovered ? 0.85 : 0.7
+    let base = selected || contrast == .increased ? 1 : hovered ? 0.85 : 0.7
     let film = track == .clips ? filmstrip(start: start, end: end, barX: x(start), barW: w) : nil
     return shape
       .fill(color.opacity(striped ? base * 0.6 : base))
@@ -56,7 +68,7 @@ extension TimelineView {
       .overlay(alignment: .leading) {
         HStack(spacing: Theme.Space.xs) {
           if let badge, w > 30 {
-            Text(badge).font(Theme.font(.micro, .bold, mono: true))
+            Text(badge).font(Theme.font(.label, .bold, mono: true))
               .lineLimit(1).fixedSize()
               .padding(.horizontal, Theme.Space.xs).padding(.vertical, 1)
               .background(Capsule().fill(Color.black.opacity(0.25)))
@@ -65,7 +77,8 @@ extension TimelineView {
             Text(label).font(Theme.font(.label, .medium)).lineLimit(1)
           }
         }
-        .foregroundStyle(.white)
+        // Over frames, white with a shadow; on a plain fill, whichever of black or white reads better.
+        .foregroundStyle(film != nil || !prefersDarkLabel(on: color, alpha: striped ? base * 0.6 : base, scheme: colorScheme) ? Color.white : Color.black.opacity(0.85))
         .shadow(color: .black.opacity(film == nil ? 0 : 0.6), radius: 1.5)
         .padding(.horizontal, Theme.Space.s)
       }

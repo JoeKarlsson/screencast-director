@@ -12,7 +12,7 @@ func syncSetting<O: AnyObject, T: Equatable>(_ object: O, _ key: ReferenceWritab
 
 /// Recording preferences, stored in UserDefaults.
 final class AppSettings: ObservableObject {
-  private let d = UserDefaults.standard
+  private let d = AppPreferences.defaults
 
   @Published var micID: String { didSet { if !loading { d.set(micID, forKey: "micID") } } }
   @Published var cameraID: String { didSet { if !loading { d.set(cameraID, forKey: "cameraID") } } }
@@ -35,6 +35,7 @@ final class AppSettings: ObservableObject {
   /// Seconds of 3-2-1 before recording starts; 0 starts right away.
   @Published var countdown: Int { didSet { if !loading { d.set(countdown, forKey: "countdown") } } }
   /// The floating widget with the clock, mic level and controls while recording.
+  @Published var showMenuBarIcon: Bool { didSet { if !loading { d.set(showMenuBarIcon, forKey: "showMenuBarIcon") } } }
   @Published var showRecordingWidget: Bool { didSet { if !loading { d.set(showRecordingWidget, forKey: "showRecordingWidget") } } }
   /// How loud the editor's preview plays (0...1), and whether it's muted. Exports aren't affected.
   @Published var previewVolume: Float { didSet { if !loading { d.set(previewVolume, forKey: "previewVolume") } } }
@@ -59,6 +60,7 @@ final class AppSettings: ObservableObject {
     displayID = 0
     countdown = 3
     showRecordingWidget = true
+    showMenuBarIcon = true
     previewVolume = 1
     previewMuted = false
     projectsFolder = ""
@@ -87,6 +89,7 @@ final class AppSettings: ObservableObject {
     sync(\.displayID, d.integer(forKey: "displayID"))
     sync(\.countdown, d.object(forKey: "countdown") as? Int ?? 3)
     sync(\.showRecordingWidget, d.object(forKey: "showRecordingWidget") as? Bool ?? true)
+    sync(\.showMenuBarIcon, d.object(forKey: "showMenuBarIcon") as? Bool ?? true)
     sync(\.previewVolume, d.object(forKey: "previewVolume") as? Float ?? 1)
     sync(\.previewMuted, d.bool(forKey: "previewMuted"))
     sync(
