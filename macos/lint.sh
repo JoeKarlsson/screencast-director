@@ -10,7 +10,7 @@ for tool in swiftlint shellcheck; do
 done
 shellcheck bin/sd macos/*.sh test/*.sh
 # SwiftLint loads SourceKit from Xcode. With only the Command Line Tools, point it there.
-if [ -z "${TOOLCHAIN_DIR:-}" ] && ! xcode-select -p | grep -q Xcode.app; then
+if [ -z "${TOOLCHAIN_DIR:-}" ] && ! grep -q Xcode.app <<<"$(xcode-select -p)"; then
   export TOOLCHAIN_DIR=/Library/Developer/CommandLineTools
 fi
 swiftlint lint --quiet "$@"

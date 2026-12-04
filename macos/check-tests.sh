@@ -20,7 +20,7 @@ for c in $commits; do
   files=$(git diff-tree --no-commit-id --name-only -r "$c")
   grep -qE '^(macos/(Sources/|Resources/animations/)|bin/)' <<<"$files" || continue
   grep -qE '^(macos/Tests/|macos/[a-z-]+-test\.sh$|test/)' <<<"$files" && continue
-  git log -1 --format=%B "$c" | grep -qE '^No test: .+' && continue
+  grep -qE '^No test: .+' <<<"$(git log -1 --format=%B "$c")" && continue
   echo "FAIL: ${c:0:7} $subject"
   echo "      changes macos/ code without a test; add one, or say why in a \"No test: <why>\" line"
   missing=$((missing + 1))
