@@ -14,7 +14,8 @@
 # (both copies have the same process name), and stops only the PID it started.
 # It ignores saved window state, puts its window at a fixed spot on the main screen and finds the
 # editor as the last pane, so a closed, moved or maximized window or a hidden
-# sidebar in your installed copy (they share defaults) doesn't break it.
+# sidebar in your installed copy (AppKit keeps those under the app's own name) doesn't break it.
+# Its app settings and recent projects go to a throwaway SD_DEFAULTS_DOMAIN, deleted afterward.
 # Needs: a logged-in GUI session, Accessibility permission for your terminal, ffmpeg (for the
 # fixture). It sends two key presses, so don't type while it runs.
 set -euo pipefail
@@ -25,6 +26,8 @@ APP="$ROOT/dist/Screencast Director.app"
 [[ "${1:-}" == "--no-build" ]] || ./build.sh
 
 TMP="$(mktemp -d -t sd-smoke)"
+# A path as the domain keeps its plist in TMP: a named one leaves an empty file in ~/Library/Preferences.
+export SD_DEFAULTS_DOMAIN="$TMP/defaults"
 PROJECT="$TMP/fixture"
 PID=""
 cleanup() {
@@ -296,8 +299,8 @@ for _ in $(seq 1 25); do [[ "$(segments)" == "$saved" ]] && break; sleep 0.2; do
   fail "the rewound ask isn't marked rewound"
 echo "ok: rewinding to before an ask restored its saved plan and marked it rewound"
 
-# 8b. The transport bar's speaker button mutes the preview and unmutes it again, so the defaults the
-# test instance shares with your installed copy end unmuted (it starts unmuted: -previewMuted NO).
+# 8b. The transport bar's speaker button mutes the preview and unmutes it again (it starts unmuted:
+# -previewMuted NO).
 [[ "$(press_help "Mute the preview (the export isn't affected)")" == pressed ]] || fail "no mute button under the preview"
 sleep 0.5
 [[ "$(press_help "Unmute the preview")" == pressed ]] || fail "the mute button didn't mute the preview"

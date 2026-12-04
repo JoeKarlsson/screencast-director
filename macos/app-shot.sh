@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Screenshot the editor on a recording, so an agent can see a UI change. Launches the dist/ build on
-# a copy of the project in a temp folder (your recording and your installed copy are never touched,
-# the same way smoke-test.sh runs), waits for its window, brings it forward and captures just
-# that window.
+# a copy of the project in a temp folder with throwaway settings (your recording, your installed copy
+# and its settings are never touched, the same way smoke-test.sh runs), waits for its window, brings
+# it forward and captures just that window.
 #
 #   macos/app-shot.sh <project-dir> <out.png> [--no-build] [--wait <seconds>] [-- <app arguments>]
 #
@@ -38,9 +38,14 @@ done
 [[ -x "$APP/Contents/MacOS/ScreencastDirector" ]] || { echo "app-shot: no build at $APP (run without --no-build)" >&2; exit 1; }
 
 TMP="$(mktemp -d -t sd-shot)"
+# A path as the domain keeps its plist in TMP: a named one leaves an empty file in ~/Library/Preferences.
+export SD_DEFAULTS_DOMAIN="$TMP/defaults"
 PID=""
 cleanup() {
-  [[ -n "$PID" ]] && kill "$PID" 2>/dev/null || true
+  if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then
+    kill "$PID" 2>/dev/null || true
+    for _ in $(seq 1 50); do kill -0 "$PID" 2>/dev/null || break; sleep 0.1; done
+  fi
   rm -rf "$TMP"
 }
 trap cleanup EXIT

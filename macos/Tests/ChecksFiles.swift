@@ -188,9 +188,14 @@ private func agentInterfaceChecks() {
     "every documented link parses")
 
   // Settings: typed as the app reads them, bad values refused, unset ones show the default.
-  let suite = "sd-checks-\(UUID().uuidString)"
+  // A path as the suite keeps its plist in the temp folder: a named one leaves an empty file in
+  // ~/Library/Preferences even after removePersistentDomain.
+  let suite = FileManager.default.temporaryDirectory.appending(path: "sd-checks-\(UUID().uuidString)").path
   let d = UserDefaults(suiteName: suite)!
-  defer { d.removePersistentDomain(forName: suite) }
+  defer {
+    d.removePersistentDomain(forName: suite)
+    try? FileManager.default.removeItem(atPath: suite + ".plist")
+  }
   let countdown = AppSetting.named("countdown")!
   expect(countdown.value(in: d) == "3", "an unset setting shows the app's default")
   expect(

@@ -15,8 +15,9 @@ DIRECTOR="$PWD/.build/release/director"
 
 TMP="$(mktemp -d -t sd-cli)"
 # Scratch app settings and support folder (profiles, My Templates), so the real app's are untouched.
-export SD_DEFAULTS_DOMAIN="sd-cli-test-$$" SD_SUPPORT_DIR="$TMP/support"
-trap 'rm -rf "$TMP"; defaults delete "$SD_DEFAULTS_DOMAIN" >/dev/null 2>&1 || true' EXIT
+# A path as the domain keeps its plist in TMP: a named one leaves an empty file in ~/Library/Preferences.
+export SD_DEFAULTS_DOMAIN="$TMP/defaults" SD_SUPPORT_DIR="$TMP/support"
+trap 'rm -rf "$TMP"' EXIT
 P="$TMP/fixture"
 "$ROOT/test/make-fixture.sh" "$P" >/dev/null
 
