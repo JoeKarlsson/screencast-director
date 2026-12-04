@@ -9,7 +9,7 @@ paths:
 
 # The app (`Sources/ScreencastDirector`)
 
-UI changes follow [native macOS apps](~/.claude/knowledge/macos-apps.md) (menu bar, shortcuts, windows, semantic colors, accessibility); a design review of the app runs the `design-reviewer` agent against it.
+UI changes follow [native macOS apps](~/.claude/knowledge/macos-apps.md) (menu bar, shortcuts, windows, semantic colors, accessibility); a design review of the app runs the `design-reviewer` agent against it, with before and after shots from `macos/app-shot.sh` in both appearances (`-- -NSRequiresAquaSystemAppearance YES` forces light mode on a dark Mac).
 
 - `App.swift` is the SwiftUI `App` (main `Window`, `Settings` tabs, `MenuBarExtra`, menu commands); `AppDelegate` (via `NSApplicationDelegateAdaptor`) holds the models and runs recording. `NSApp.delegate` is SwiftUI's own object, so code reaches ours through `AppDelegate.shared`. ScreenCaptureKit recorder (sample buffers use the host clock, same as `InputTap`'s `CLOCK_UPTIME_RAW`), library, preview, and the Claude box.
 - View state lives in `ObservableObject`s (no `@State` without Xcode's macros).

@@ -8,6 +8,7 @@
 #
 #   macos/app-shot.sh ../projects/fixture /tmp/editor.png
 #   macos/app-shot.sh ~/Movies/"Screencast Director"/Demo /tmp/e.png --no-build -- -showPublish YES
+#   macos/app-shot.sh ../projects/fixture /tmp/light.png -- -NSRequiresAquaSystemAppearance YES  # light mode
 #
 # Arguments after -- go to the app (defaults like `-ai.provider claudeCode`). --wait (default 4)
 # gives the preview time to draw its first frame. Needs a logged-in GUI session, plus Accessibility
@@ -17,7 +18,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$here/.." && pwd)"
 APP="$ROOT/dist/Screencast Director.app"
 
-[[ $# -ge 2 ]] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[[ $# -ge 2 ]] || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 project="$(cd "$1" && pwd)"
 out="$2"
 shift 2
