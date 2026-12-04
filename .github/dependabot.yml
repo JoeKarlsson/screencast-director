@@ -1,0 +1,9 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # A week's wait gives a hijacked release time to be caught and pulled.
+    cooldown:
+      default-days: 7
