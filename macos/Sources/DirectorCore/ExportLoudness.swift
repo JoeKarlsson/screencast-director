@@ -90,7 +90,8 @@ public enum ExportLoudness {
         report.mode = try loudnorm(log)["normalization_type"]
       } catch {
         report.mode = nil
-        report.warnings.append("ffmpeg's loudnorm report from the mastering pass couldn't be read, so whether it normalized dynamically or linearly is unknown: \(error.localizedDescription)")
+        let warning = "ffmpeg's loudnorm report from the mastering pass couldn't be read, so whether it normalized dynamically or linearly is unknown: \(error.localizedDescription)"
+        if !report.warnings.contains(warning) { report.warnings.append(warning) }  // once, not once per retry
       }
       let after = try await measure(partial, ffmpeg: ffmpeg)
       report.after = after
