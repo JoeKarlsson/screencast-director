@@ -42,8 +42,9 @@ struct NoticeBanner: View {
     VStack {
       if let n = notices.current {
         HStack(spacing: 10) {
-          Image(systemName: n.isError || n.isWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-            .foregroundStyle(n.isError || n.isWarning ? Theme.warning : Theme.ok)
+          Image(systemName: n.isError ? "xmark.octagon.fill" : n.isWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+            .foregroundStyle(n.isError ? Theme.error : n.isWarning ? Theme.warning : Theme.ok)
+            .accessibilityLabel(n.isError ? "Error" : n.isWarning ? "Warning" : "Done")
           Text(n.text).textSelection(.enabled).lineLimit(3).fixedSize(horizontal: false, vertical: true)
           if let label = n.actionLabel, let action = n.action {
             Button(label) {

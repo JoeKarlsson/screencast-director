@@ -143,6 +143,7 @@ struct AnimationEditor: View {
             Image(systemName: "folder")
           }
           .help("Show this video's copy in the Finder")
+          .accessibilityLabel("Show in Finder")
         }
       }
       .controlSize(.small)
@@ -304,6 +305,7 @@ struct AnimationEditor: View {
       }
       .buttonStyle(.borderless)
       .help("Set \(label.lowercased()) to the playhead")
+      .accessibilityLabel("Set \(label) to Playhead")
       beatSound(key, label, a)
     }
   }
@@ -332,6 +334,7 @@ struct AnimationEditor: View {
     .menuStyle(.borderlessButton)
     .menuIndicator(.hidden)
     .fixedSize()
+    .accessibilityLabel("Sound for \(label)")
     .help(current.map { "Plays \(($0.file as NSString).lastPathComponent) on \(label.lowercased())" } ?? "Play a sound on \(label.lowercased())")
   }
 

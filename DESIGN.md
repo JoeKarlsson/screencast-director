@@ -142,8 +142,10 @@ Menu bar (`App.swift` `AppCommands`, `ProjectMenus.swift`): File (New Recordingâ
 | Rest | thumbnail with 12pt corner, `primary` 10% 1pt border; duration and New/Exported badges on black 60% capsules |
 | Hover | 2pt accent border, thumbnail turns into a montage of frames |
 | Pressed | not styled |
-| Keyboard focus | not reachable: the card opens on `onTapGesture`, it is not a `Button` |
+| Keyboard focus | a plain-style `Button` labelled with the recording's name, so Full Keyboard Access reaches it (system focus ring) and VoiceOver announces it |
 | Context menu | Open, Rename, Suggest a Name with the AI, and more |
+
+The Publish sheet's thumbnails (`PublishView.swift`) are plain-style Buttons too: 220pt tall, 8pt corner, labelled "Show <file> in Finder".
 
 ### AI prompt box (`ClaudeBar.swift`)
 
@@ -158,7 +160,7 @@ Menu bar (`App.swift` `AppCommands`, `ProjectMenus.swift`): File (New Recordingâ
 
 ### Notices (`Notices.swift`)
 
-A banner at the top of the main window: glass card, 14pt corner, floating shadow, `checkmark.circle.fill` in green or `exclamationmark.triangle.fill` in orange, selectable text up to 3 lines, an optional `.borderedProminent` small action button, and a 24x24 Dismiss `xmark` with an accessibility label. Errors and confirmations always go here; prompts use `presentAlert` as a sheet on the main window.
+A banner at the top of the main window: glass card, 14pt corner, floating shadow, `checkmark.circle.fill` in `Theme.ok` green for information, `exclamationmark.triangle.fill` in `Theme.warning` orange for warnings, `xmark.octagon.fill` in `Theme.error` red for errors (errors stay until dismissed), the icon labelled Done, Warning or Error for VoiceOver, selectable text up to 3 lines, an optional `.borderedProminent` small action button, and a 24x24 Dismiss `xmark` with an accessibility label. Errors and confirmations always go here; prompts use `presentAlert` as a sheet on the main window.
 
 ### Transport bar (`EditorView.swift`)
 
@@ -208,11 +210,9 @@ There is no DECISIONS.md. These come from `CLAUDE.md`, `.claude/rules/` and the 
 
 ## 10. Known gaps
 
-- **Recording cards on the Home grid and the Publish thumbnails open on `onTapGesture`**, so they can't be reached or opened from the keyboard (Full Keyboard Access) and have no button trait for VoiceOver (`Home.swift`, `PublishView.swift`). The sidebar list is the keyboard path to a recording.
-- **Several icon-only buttons have `.help` but no `accessibilityLabel`**, so VoiceOver falls back to the symbol name: the preview mute button (`EditorView.swift` `PreviewVolumeControl`), the recording widget's Stop and shrink chevron (`RecordingHUD.swift`), and foldable inspector section chevrons rely on the header text. About 46 `accessibilityLabel`s against about 81 `Image(systemName:)` uses; the rest were not audited one by one.
-- **Notice banners use the same orange triangle for warnings and errors** (`Notices.swift`); `Theme.error` red exists but isn't used there.
+- **Icon-only buttons** each carry an `accessibilityLabel` (audited 2026-12-08 by scanning every `Button` and `Menu` whose label is only an SF Symbol). A new one needs a label as well as `.help`; nothing enforces it yet.
 - **Pressed states** are the system's for standard buttons and **not styled** for the plain-style icon buttons, tiles and cards.
-- **Keyboard focus** is the system ring on standard controls; custom tiles, timeline bars and recording cards don't draw one.
+- **Keyboard focus** is the system ring on standard controls; custom tiles and timeline bars don't draw one; recording cards and Publish thumbnails are plain-style Buttons and get the system ring.
 - **Radii outside the `Theme` scale** (1, 3, 4, 5, 7, 10, 11, 14, 18, 20, 30, 85) are used directly at call sites (see Shapes); they aren't tokens and aren't lint-checked.
 - **Hard-coded black and white** are used over video (stage `white: 0.08`, scrims, drag handles); intended, but the stage stays near-black in light mode.
 - **Glass on content:** the status pill and loading card float over the preview, which is content, not the control layer.

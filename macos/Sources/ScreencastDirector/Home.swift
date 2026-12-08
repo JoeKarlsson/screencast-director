@@ -86,24 +86,26 @@ struct HomeView: View {
       }
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 340), spacing: 18, alignment: .top)], alignment: .leading, spacing: 22) {
         ForEach(library.filtered, id: \.self) { url in
-          RecordingCard(
-            url: url, info: library.info(url),
-            poster: ui.hovered == url ? ui.montageFrame(posters.montages[url]) ?? posters.images[url] : posters.images[url],
-            hovered: ui.hovered == url)
-            .onAppear { posters.load(url) }
-            .onHover { ui.hovered = $0 ? url : (ui.hovered == url ? nil : ui.hovered) }
-            .onTapGesture { library.selection = url }
-            .contextMenu {
-              Button("Open") { library.selection = url }
-              Button("Rename") { library.beginRename(url) }
-              Button("Suggest a Name with \(AISettings.shared.provider.shortName)") { library.suggestName(url) }
-              Divider()
-              Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-              Divider()
-              Button("Move to Trash") { library.moveToTrash(url) }
-            }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(url.lastPathComponent)
+          // A real button, so Full Keyboard Access and VoiceOver can open it.
+          Button { library.selection = url } label: {
+            RecordingCard(
+              url: url, info: library.info(url),
+              poster: ui.hovered == url ? ui.montageFrame(posters.montages[url]) ?? posters.images[url] : posters.images[url],
+              hovered: ui.hovered == url)
+          }
+          .buttonStyle(.plain)
+          .onAppear { posters.load(url) }
+          .onHover { ui.hovered = $0 ? url : (ui.hovered == url ? nil : ui.hovered) }
+          .contextMenu {
+            Button("Open") { library.selection = url }
+            Button("Rename") { library.beginRename(url) }
+            Button("Suggest a Name with \(AISettings.shared.provider.shortName)") { library.suggestName(url) }
+            Divider()
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            Divider()
+            Button("Move to Trash") { library.moveToTrash(url) }
+          }
+          .accessibilityLabel(url.lastPathComponent)
         }
       }
     }

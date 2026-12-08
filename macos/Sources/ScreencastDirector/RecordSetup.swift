@@ -78,6 +78,7 @@ struct RecordSetupView: View {
         .buttonStyle(.plain)
         .keyboardShortcut(.cancelAction)
         .help("Close (Esc)")
+        .accessibilityLabel("Close")
       }
 
       HStack(spacing: Theme.Space.m) {

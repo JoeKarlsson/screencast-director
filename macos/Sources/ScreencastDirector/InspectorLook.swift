@@ -133,7 +133,7 @@ extension InspectorView {
           Button { project.apply { p in if p.clipList.indices.contains(i) { p.clipList.remove(at: i) } } } label: {
             Image(systemName: "xmark.circle.fill")
           }
-          .buttonStyle(.plain).foregroundStyle(.secondary).help("Remove \(c.name)")
+          .buttonStyle(.plain).foregroundStyle(.secondary).help("Remove \(c.name)").accessibilityLabel("Remove \(c.name)")
         }
         LabeledContent("Format") {
           Picker("Format", selection: bindItem("clipFormat\(i)", \.clipList, i, \.format)) {
@@ -183,6 +183,7 @@ extension InspectorView {
             Image(systemName: "xmark.circle.fill")
           }
           .buttonStyle(.plain).foregroundStyle(.secondary).help("Remove \(manifest?.title ?? e.name)")
+          .accessibilityLabel("Remove \(manifest?.title ?? e.name)")
         }
         LabeledContent("On") {
           ChoiceRow(

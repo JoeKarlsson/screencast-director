@@ -253,6 +253,7 @@ struct PreviewVolumeControl: View {
       .buttonStyle(.plain)
       .foregroundStyle(.secondary)
       .help(settings.previewMuted ? "Unmute the preview" : "Mute the preview (the export isn't affected)")
+      .accessibilityLabel(settings.previewMuted ? "Unmute Preview" : "Mute Preview")
       Slider(
         value: Binding(
           get: { Double(settings.previewMuted ? 0 : settings.previewVolume) },

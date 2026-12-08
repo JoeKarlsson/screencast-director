@@ -161,6 +161,7 @@ struct RecordingHUDView: View {
         }
         .buttonStyle(.plain)
         .help("Stop and edit (⌃⌥⌘R)")
+        .accessibilityLabel("Stop and Edit")
         Button {
           model.compact.toggle()
         } label: {
@@ -172,6 +173,7 @@ struct RecordingHUDView: View {
         }
         .buttonStyle(.plain)
         .help(model.compact ? "Show the full widget" : "Shrink to the clock and Stop")
+        .accessibilityLabel(model.compact ? "Show Full Widget" : "Shrink Widget")
       }
     }
     .padding(.leading, Theme.Space.l)
@@ -253,6 +255,7 @@ struct RecordingHUDView: View {
     }
     .buttonStyle(.plain)
     .help(help)
+    .accessibilityLabel(help.components(separatedBy: " (").first ?? help)
   }
 }
 
