@@ -269,7 +269,7 @@ struct Media {
       expect(abs(item.x - 0.4) < 0.02 && item.y < 0.3 && item.y + item.h > 0.27, "the text's box is where it was drawn (\(item))")
     }
     let project = try Project.load(dir)
-    expect(try await ScreenText.recognize(project, limit: 0).isEmpty, "a limit of 0 reads nothing")
+    expect(try await ScreenText.recognize(project, limit: 0, log: { _ in }).isEmpty, "a limit of 0 reads nothing")
     // No clicks: readScreenText leaves screentext.json alone.
     try FileManager.default.removeItem(at: ScreenText.url(dir))
     try write("", dir.appendingPathComponent("events.jsonl"))
@@ -428,7 +428,7 @@ struct Media {
     try addTone(dir.appendingPathComponent("screen.mp4"), parts: [(0, 3, 0.3)], seconds: 3)
     var faceless = plan
     faceless.camera = Plan.Camera(video: "camera.mp4", offset: 0)
-    expect(try await Publish.bestFaces(project: project, plan: faceless).isEmpty, "no face, no best frames")
+    expect(try await Publish.bestFaces(project: project, plan: faceless, log: { _ in }).isEmpty, "no face, no best frames")
     expect(try await Publish.faceCenter(project: project, plan: faceless) == nil, "no face, no face center")
     let synced = try await LipSync.measure(project: project, camera: faceless.camera!)
     expect(synced?.confident != true, "no face, no confident lip sync (\(String(describing: synced)))")
@@ -589,14 +589,14 @@ struct Media {
 
     let center = try await Publish.faceCenter(project: project, plan: plan)
     expect(center.map { (0.25...0.75).contains($0.x) && (0.15...0.85).contains($0.y) } == true, "the face is found near the middle (\(String(describing: center)))")
-    let picks = try await Publish.bestFaces(project: project, plan: plan)
+    let picks = try await Publish.bestFaces(project: project, plan: plan, log: { _ in })
     let times = picks.map(\.sourceTime).sorted()
     expect(picks.count == 3, "three thumbnail faces in 40 s (\(picks.count))")
     expect(zip(times, times.dropFirst()).allSatisfy { $1 - $0 >= 3 }, "picked faces are at least 3 s apart (\(times))")
     expect(picks.allSatisfy { $0.score > 0.3 } && picks.map(\.score) == picks.map(\.score).sorted(by: >), "scores are real and best first (\(picks.map(\.score)))")
     // The person is cut out of the frame, and the thumbnail draws them over the background on the left.
     if let best = picks.first {
-      let cut = Publish.cutout(best.image)
+      let cut = try Publish.cutout(best.image)
       let alpha = cut.map { img -> Double in
         let small = img.transformed(by: CGAffineTransform(scaleX: 64 / img.extent.width, y: 36 / img.extent.height))
         var px = [UInt8](repeating: 0, count: 64 * 36 * 4)
@@ -605,8 +605,8 @@ struct Media {
       }
       expect(alpha.map { $0 > 0.1 && $0 < 0.8 } == true, "the cutout keeps the person and drops the room (\(alpha ?? -1) opaque)")
       let built = try await buildComposition(project: project, plan: plan)
-      let withPerson = Publish.thumbnail(scene: built.scene, screen: best.image, person: best.image, title: "Life in space")
-      let without = Publish.thumbnail(scene: built.scene, screen: best.image, person: nil, title: "Life in space")
+      let withPerson = try Publish.thumbnail(scene: built.scene, screen: best.image, person: best.image, title: "Life in space")
+      let without = try Publish.thumbnail(scene: built.scene, screen: best.image, person: nil, title: "Life in space")
       expect(withPerson?.width == 1280 && withPerson?.height == 720, "the thumbnail is 1280x720")
       let left = { (img: CGImage?) -> Data? in
         img.flatMap { $0.cropping(to: CGRect(x: 0, y: 0, width: 500, height: 720)) }.flatMap { $0.dataProvider?.data as Data? }

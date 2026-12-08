@@ -340,6 +340,7 @@ final class MicCheck: NSObject, ObservableObject, AVCaptureAudioDataOutputSample
     guard now - lastPost >= 0.05 else { return }
     lastPost = now
     var peak: Float = 0
+    // Best effort: a buffer that can't be read only reads as silence on this test meter.
     try? sb.withAudioBufferList { list, _ in
       for buffer in list {
         guard let data = buffer.mData else { continue }

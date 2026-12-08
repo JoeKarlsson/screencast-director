@@ -11,18 +11,19 @@ public struct ProfileLibrary: Sendable {
   }
 
   /// Profile names, sorted. Seeds a Personal profile with the built-in look the first time.
-  public func names() -> [String] {
-    seedPersonal()
-    let dirs = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+  /// A seed or folder read that fails throws, so it isn't shown as "no profiles".
+  public func names() throws -> [String] {
+    try seedPersonal()
+    let dirs = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
     return dirs.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("profile.json").path) }
       .map(\.lastPathComponent).sorted()
   }
 
-  private func seedPersonal() {
+  private func seedPersonal() throws {
     let personal = root.appendingPathComponent("Personal/profile.json")
     guard !FileManager.default.fileExists(atPath: personal.path) else { return }
-    try? FileManager.default.createDirectory(at: personal.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try? Data(
+    try FileManager.default.createDirectory(at: personal.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(
       ##"{"name": "Personal", "style": {"background": ["#15151C"], "padding": 0, "radius": 14, "transition": 0.8}, "look": {}}"##.utf8
     ).write(to: personal)
   }
@@ -31,7 +32,7 @@ public struct ProfileLibrary: Sendable {
 
   public func load(_ name: String) throws -> Profile {
     guard FileManager.default.fileExists(atPath: folder(name).appendingPathComponent("profile.json").path) else {
-      throw DirectorError("no profile named \"\(name)\" (there are: \(names().joined(separator: ", ")))")
+      throw DirectorError("no profile named \"\(name)\" (there are: \(try names().joined(separator: ", ")))")
     }
     return try Profile.load(folder(name))
   }
@@ -51,7 +52,7 @@ public struct ProfileLibrary: Sendable {
   /// be read throws, so a broken profile.json isn't silently skipped.
   public func defaultProfile() throws -> Profile? {
     let name = ProfileLibrary.defaultName
-    seedPersonal()
+    try seedPersonal()
     let file = folder(name).appendingPathComponent("profile.json")
     return FileManager.default.fileExists(atPath: file.path) ? try Profile.load(folder(name)) : nil
   }

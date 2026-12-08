@@ -287,7 +287,7 @@ public enum Packs {
     for profileName in names {
       let src = library.folder(profileName)
       guard fm.fileExists(atPath: src.appendingPathComponent("profile.json").path) else {
-        throw DirectorError("no profile named \"\(profileName)\" (there are: \(library.names().joined(separator: ", ")))")
+        throw DirectorError("no profile named \"\(profileName)\" (there are: \(try library.names().joined(separator: ", ")))")
       }
       let raw = try JSONDecoder().decode(Profile.self, from: Data(contentsOf: src.appendingPathComponent("profile.json")))
       let dst = staging.appendingPathComponent("Profiles/\(profileName)")

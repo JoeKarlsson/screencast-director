@@ -31,7 +31,7 @@ public enum Publish: Sendable {
 
     log("Finding your best camera frames…")
     // Moments picked on the command line, else the ones saved in the plan, else the best faces.
-    let faces = try await bestFaces(project: project, plan: plan, at: coverAt ?? plan.coverAt)
+    let faces = try await bestFaces(project: project, plan: plan, at: coverAt ?? plan.coverAt, log: log)
     let built = try await buildComposition(project: project, plan: plan)
     let coverMarks = built.scene.coverMarks ? built.scene.marks : nil
     // One thumbnail per good face (vertical covers for a vertical video, the title beside the face
@@ -39,7 +39,7 @@ public enum Publish: Sendable {
     if !faces.isEmpty {
       let vertical = plan.output.height > plan.output.width
       // A vertical cover puts the video's B-roll on top when it has some.
-      let subjects = vertical ? await subjectFrames(project: project, plan: plan, count: faces.count) : []
+      let subjects = vertical ? await subjectFrames(project: project, plan: plan, count: faces.count, log: log) : []
       for (i, f) in faces.enumerated() {
         log("Composing \(vertical ? "cover" : "thumbnail") \(i + 1) of \(faces.count)…")
         // Graded like the video's camera, so a halftone room has the same light behind it.
@@ -64,15 +64,23 @@ public enum Publish: Sendable {
     let srcAsset = AVURLAsset(url: project.dir.appendingPathComponent(plan.source.video))
     let srcGen = AVAssetImageGenerator(asset: srcAsset)
     srcGen.maximumSize = CGSize(width: 1920, height: 1920)
+    var unread = UnreadFrames()
     for (i, m) in moments.enumerated() {
       log("Composing thumbnail \(i + 1) of \(moments.count)…")
-      guard let screen = try? await srcGen.image(at: CMTime(seconds: m.0, preferredTimescale: 600)).image,
-        let thumb = thumbnail(scene: built.scene, screen: screen, person: m.1, title: title)
-      else { continue }
+      let screen: CGImage
+      do {
+        screen = try await srcGen.image(at: CMTime(seconds: m.0, preferredTimescale: 600)).image
+      } catch {
+        unread.add(error)
+        continue
+      }
+      guard let thumb = try thumbnail(scene: built.scene, screen: screen, person: m.1, title: title) else { continue }
       let u = out.appendingPathComponent("thumbnail-\(i + 1).png")
       try writePNG(thumb, to: u)
       files.append(u)
     }
+    try unread.throwIfAllFailed(of: moments.count)
+    if let w = unread.warning(of: moments.count, "screen frames", "fewer thumbnails were made") { log(w) }
     return files
   }
 }

@@ -251,7 +251,7 @@ do {
     if draft.lipSyncUnchecked { print("couldn't check the camera against the voice; if it looks off, run director sync-camera") }
   case "profiles":
     let library = ProfileLibrary()
-    for name in library.names() { print((name == ProfileLibrary.defaultName ? "* " : "  ") + name) }
+    for name in try library.names() { print((name == ProfileLibrary.defaultName ? "* " : "  ") + name) }
     print("(in \(library.root.path))")
   case "pack":
     let words = positional.filter { !$0.hasPrefix("--") }
@@ -390,7 +390,7 @@ do {
       print(setting(rest[1]).value())
     case ("set", 3):
       let s = setting(rest[1])
-      if s.key == "defaultProfile", !ProfileLibrary().names().contains(rest[2]) {
+      if s.key == "defaultProfile", !(try ProfileLibrary().names()).contains(rest[2]) {
         fail("no profile named \"\(rest[2])\" (director profiles lists them)")
       }
       try s.set(rest[2])

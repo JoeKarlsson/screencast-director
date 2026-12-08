@@ -71,6 +71,18 @@ func stockChecks() {
     expect(svs?.id == "svs:5622" && svs?.file == "https://svs/w_1080p30.mp4", "SVS: the biggest playable movie up to 1080p, over https (\(String(describing: svs?.file)))")
     expect(Stock.svsMovie([("a.mp4", 3840, 2160), ("b.mov", 7680, 4320)]) == 0, "SVS: with only 4K and up, the smallest")
     expect(try Stock.svsItem(data(#"{"id":1,"title":"Stills","media_groups":[]}"#)) == nil, "SVS: a page with no movie is left out")
+    let down = DirectorError("timed out")
+    let partial = try Stock.svsResults([.success(svs), .failure(down), .success(nil)], ids: [5622, 7, 1])
+    expect(partial.items.map(\.id) == ["svs:5622"] && partial.problems == ["svs: page 7 didn't load: timed out"],
+      "SVS: a page that fails is named in problems, not silently left out (\(partial))")
+    expect((try? Stock.svsResults([.failure(down), .failure(down)], ids: [1, 2])) == nil, "SVS: every page failing throws")
+
+    var unread = UnreadFrames()
+    expect(unread.warning(of: 4, "frames", "fewer") == nil, "no unread frames, no warning")
+    unread.add(down)
+    unread.add(DirectorError("second"))
+    expect(unread.warning(of: 4, "frames", "fewer") == "WARNING: couldn't read 2 of 4 frames (first: timed out); fewer", "the warning counts unread frames and names the first error")
+    expect((try? unread.throwIfAllFailed(of: 4)) != nil && (try? unread.throwIfAllFailed(of: 2)) == nil, "only every frame failing throws")
 
     let aic = try ArtInstitute.items(data(#"""
       {"data":[{"_score":80,"id":1,"title":"Big","artist_title":"A","image_id":"i1","is_public_domain":true,"thumbnail":{"width":6000,"height":3000}},

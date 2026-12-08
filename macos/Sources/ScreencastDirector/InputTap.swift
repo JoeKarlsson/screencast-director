@@ -60,14 +60,30 @@ enum InputTap {
     if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
     tap = nil
     source = nil
-    try? out?.synchronize()
-    try? out?.close()
+    do {
+      try out?.synchronize()
+      try out?.close()
+    } catch {
+      lost.add(error)
+    }
     out = nil
+    if lost.count > 0 {
+      let message = "The input log (events.jsonl) lost \(lost.count) write(s) (\(lost.firstError?.localizedDescription ?? "")), so clicks, keys or zooms from this recording are missing."
+      DispatchQueue.main.async { Notices.shared.show(message, error: true) }
+    }
+    lost = UnreadFrames()
   }
 
+  /// Events that couldn't be encoded or written, reported once at stop rather than on every event.
+  nonisolated(unsafe) private static var lost = UnreadFrames()
+
   private static func emit(_ obj: [String: Any]) {
-    guard let out, let line = try? InputEvents.jsonLine(obj) else { return }
-    out.write(line)
+    guard let out else { return }
+    do {
+      try out.write(contentsOf: InputEvents.jsonLine(obj))
+    } catch {
+      lost.add(error)
+    }
   }
 
   private static func handle(_ type: CGEventType, _ event: CGEvent) {

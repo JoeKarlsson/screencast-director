@@ -58,12 +58,14 @@ public enum Stock {
   // MARK: search
 
   /// Searches each source in turn. A source that fails (no key, a network error) doesn't stop the
-  /// rest: its error comes back in `problems`, one line per source.
+  /// rest: its error comes back in `problems`, one line per source (SVS adds a line per page that failed).
   public static func search(_ sources: [Source], query: String, allowCredit: Bool) async -> (items: [Item], problems: [String]) {
     var items: [Item] = [], problems: [String] = []
     for source in sources {
       do {
-        items += try await search(source, query: query, allowCredit: allowCredit)
+        let found = try await search(source, query: query, allowCredit: allowCredit)
+        items += found.items
+        problems += found.problems
       } catch {
         problems.append("\(source.rawValue): \(error.localizedDescription)")
       }
@@ -71,20 +73,20 @@ public enum Stock {
     return (items, problems)
   }
 
-  static func search(_ source: Source, query: String, allowCredit: Bool) async throws -> [Item] {
+  static func search(_ source: Source, query: String, allowCredit: Bool) async throws -> (items: [Item], problems: [String]) {
     switch source {
     case .nasa:
-      return try nasaItems(await get(nasaSearchURL(query)))
+      return (try nasaItems(await get(nasaSearchURL(query))), [])
     case .svs:
       return try await svsSearch(query)
     case .commons:
-      return try commonsItems(await get(commonsSearchURL(query)), allowCredit: allowCredit)
+      return (try commonsItems(await get(commonsSearchURL(query)), allowCredit: allowCredit), [])
     case .archive:
-      return try archiveItems(await get(archiveSearchURL(query)))
+      return (try archiveItems(await get(archiveSearchURL(query))), [])
     case .klipy:
-      return try klipyItems(await get(klipySearchURL(query, key: try klipyKey())))
+      return (try klipyItems(await get(klipySearchURL(query, key: try klipyKey()))), [])
     case .openverse:
-      return try await Openverse.search(.images, query: query, allowCredit: allowCredit, fileExtension: "gif").map(openverseItem)
+      return (try await Openverse.search(.images, query: query, allowCredit: allowCredit, fileExtension: "gif").map(openverseItem), [])
     }
   }
 
@@ -179,7 +181,7 @@ public enum Stock {
   /// The search lists pages, not files, and many pages hold only stills: each page is read (all at
   /// once) for its movie, and pages without one are left out. Results keep the search's order; when
   /// every page fails to load, the first error is thrown so the search reports it.
-  static func svsSearch(_ query: String) async throws -> [Item] {
+  static func svsSearch(_ query: String) async throws -> (items: [Item], problems: [String]) {
     struct Hit: Decodable { var id: Int }
     struct Root: Decodable { var results: [Hit] }
     let ids = try JSONDecoder().decode(Root.self, from: try await get(svsSearchURL(query))).results.map(\.id)
@@ -193,8 +195,21 @@ public enum Stock {
       for await page in group { pages.append(page) }
       return pages.sorted { $0.0 < $1.0 }.map(\.1)
     }
-    if !pages.isEmpty, pages.allSatisfy({ if case .failure = $0 { true } else { false } }), case .failure(let error) = pages[0] { throw error }
-    return pages.compactMap { try? $0.get() ?? nil }
+    return try svsResults(pages, ids: ids)
+  }
+
+  /// The items of the pages that loaded, and one problem line per page that didn't, so a partial
+  /// result isn't passed off as the whole search. Every page failing throws the first error.
+  static func svsResults(_ pages: [Result<Item?, Error>], ids: [Int]) throws -> (items: [Item], problems: [String]) {
+    var items: [Item] = [], problems: [String] = []
+    for (id, page) in zip(ids, pages) {
+      switch page {
+      case .success(let item): if let item { items.append(item) }
+      case .failure(let error): problems.append("svs: page \(id) didn't load: \(error.localizedDescription)")
+      }
+    }
+    if !pages.isEmpty, problems.count == pages.count, case .failure(let error) = pages[0] { throw error }
+    return (items, problems)
   }
 
   /// One SVS page as an item, nil when it has no movie AVFoundation plays. SVS work is public domain

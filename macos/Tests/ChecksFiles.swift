@@ -221,13 +221,17 @@ private func agentInterfaceChecks() {
   let root = FileManager.default.temporaryDirectory.appendingPathComponent("sd-profiles-\(UUID().uuidString)")
   defer { try? FileManager.default.removeItem(at: root) }
   let library = ProfileLibrary(root: root)
-  expect(library.names() == ["Personal"], "a new profile folder gets the Personal profile")
+  expect((try? library.names()) == ["Personal"], "a new profile folder gets the Personal profile")
+  let blocked = root.appendingPathExtension("file")
+  defer { try? FileManager.default.removeItem(at: blocked) }
+  FileManager.default.createFile(atPath: blocked.path, contents: Data())
+  expect((try? ProfileLibrary(root: blocked).names()) == nil, "a profile folder that can't be made throws instead of listing no profiles")
   let (_, plan) = plainPlan(root, duration: 10)
   var styled = plan
   styled.style.motion = "snappy"
   styled.music = Music(file: "/tmp/track.m4a")
   try? library.save(from: styled, project: root, as: "Demo", extras: [])
-  expect(library.names() == ["Demo", "Personal"], "a saved profile is listed (\(library.names()))")
+  expect((try? library.names()) == ["Demo", "Personal"], "a saved profile is listed (\(String(describing: try? library.names())))")
   let loaded = try? library.load("Demo")
   expect(loaded?.style.motion == "snappy" && loaded?.music == nil, "a saved profile keeps the style and leaves out music not asked for")
   expect((try? library.save(from: plan, project: root, as: "../escape", extras: [])) == nil, "a profile name can't leave the profiles folder")

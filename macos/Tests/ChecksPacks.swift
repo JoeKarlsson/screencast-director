@@ -37,7 +37,7 @@ func packChecks() {
   expect(read("Profiles/Mine/fonts/A.ttf", in: support) == "font" && read("README.md", in: support) == nil && read(".git/HEAD", in: support) == nil,
     "into the support folder, without its README or dot files")
   expect(Packs.installed(in: support).map(\.name) == ["My Look"], "and is listed as installed")
-  expect(ProfileLibrary(root: support.appendingPathComponent("Profiles")).names().contains("Mine"), "its profile shows up")
+  expect((try? ProfileLibrary(root: support.appendingPathComponent("Profiles")).names())?.contains("Mine") == true, "its profile shows up")
 
   // Installing again changes nothing; a changed file is a conflict until replace.
   let again = try? Packs.install(pack, into: support)

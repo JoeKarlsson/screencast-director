@@ -109,7 +109,7 @@ public func readScreenText(_ dir: URL, log: @escaping (String) -> Void = { _ in 
   let project = try Project.load(dir)
   guard !project.clicks.isEmpty else { return }
   log("Reading text on screen at \(project.clicks.count) clicks...")
-  let samples = try await ScreenText.recognize(project)
+  let samples = try await ScreenText.recognize(project, log: log)
   let enc = JSONEncoder()
   enc.outputFormatting = [.withoutEscapingSlashes]
   try enc.encode(samples).write(to: ScreenText.url(dir), options: .atomic)

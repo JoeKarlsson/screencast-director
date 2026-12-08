@@ -39,6 +39,8 @@ final class Recorder: NSObject, ObservableObject, SCStreamOutput, SCStreamDelega
   var cameraSession: AVCaptureSession? { camSession }
 
   private var stream: SCStream?
+  /// Set by didStopWithError, so stop doesn't report the same failure a second time.
+  private var streamStoppedOnItsOwn = false
   private var writer: AVAssetWriter?
   private var videoInput: AVAssetWriterInput?
   private var audioInput: AVAssetWriterInput?
@@ -185,11 +187,15 @@ final class Recorder: NSObject, ObservableObject, SCStreamOutput, SCStreamDelega
   /// Stops and moves the recording to the Trash: discard and restart can come from a link, so a take
   /// is never deleted outright.
   func cancel() async {
-    guard let dir = try? await stop(discard: true) else { return }
     do {
-      try FileManager.default.trashItem(at: dir, resultingItemURL: nil)
+      guard let dir = try await stop(discard: true) else { return }
+      do {
+        try FileManager.default.trashItem(at: dir, resultingItemURL: nil)
+      } catch {
+        Notices.shared.show("The discarded recording is still at \(dir.path): it couldn't go in the Trash (\(error.localizedDescription)).", error: true)
+      }
     } catch {
-      Notices.shared.show("The discarded recording is still at \(dir.path): it couldn't go in the Trash (\(error.localizedDescription)).", error: true)
+      Notices.shared.show(error, "Couldn't stop the recording to discard it")
     }
   }
 
@@ -199,8 +205,18 @@ final class Recorder: NSObject, ObservableObject, SCStreamOutput, SCStreamDelega
     guard isRecording, let dir else { return nil }
     await MainActor.run { endPause() }
     InputTap.stop()
-    try? await stream?.stopCapture()
+    do {
+      try await stream?.stopCapture()
+    } catch {
+      // A stream ScreenCaptureKit already stopped throws here too; lastError reported that one.
+      if !streamStoppedOnItsOwn {
+        DispatchQueue.main.async {
+          Notices.shared.show(error, "The screen capture didn't stop cleanly, so screen.mp4 may end early")
+        }
+      }
+    }
     stream = nil
+    streamStoppedOnItsOwn = false
 
     let end = CMClockGetTime(CMClockGetHostTimeClock())
     queue.sync {
@@ -264,9 +280,18 @@ final class Recorder: NSObject, ObservableObject, SCStreamOutput, SCStreamDelega
     let running = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == "com.joekarlsson.followspot" }
     guard running else { return }
     let link = FileManager.default.homeDirectoryForCurrentUser
-      .appendingPathComponent("Library/Application Support/Followspot/www/current.md")
-    guard let text = try? String(contentsOf: link.resolvingSymlinksInPath(), encoding: .utf8), !text.isEmpty else { return }
-    try? text.write(to: dir.appendingPathComponent("script.md"), atomically: true, encoding: .utf8)
+      .appendingPathComponent("Library/Application Support/Followspot/www/current.md").resolvingSymlinksInPath()
+    // No script open in Followspot: nothing to keep.
+    guard FileManager.default.fileExists(atPath: link.path) else { return }
+    do {
+      let text = try String(contentsOf: link, encoding: .utf8)
+      guard !text.isEmpty else { return }
+      try text.write(to: dir.appendingPathComponent("script.md"), atomically: true, encoding: .utf8)
+    } catch {
+      DispatchQueue.main.async {
+        Notices.shared.show(error, "Couldn't save Followspot's script as script.md, so the edit can't line takes up with it")
+      }
+    }
   }
 
   // MARK: Screen + mic samples
@@ -302,6 +327,7 @@ final class Recorder: NSObject, ObservableObject, SCStreamOutput, SCStreamDelega
     guard now - lastLevelPost >= 0.05 else { return }
     lastLevelPost = now
     var peak: Float = 0
+    // Best effort: a buffer that can't be read only reads as silence on the meter; the recording keeps it.
     try? sb.withAudioBufferList { list, _ in
       for buffer in list {
         guard let data = buffer.mData else { continue }
@@ -315,6 +341,7 @@ final class Recorder: NSObject, ObservableObject, SCStreamOutput, SCStreamDelega
   }
 
   func stream(_ stream: SCStream, didStopWithError error: Error) {
+    streamStoppedOnItsOwn = true
     DispatchQueue.main.async { self.lastError = error.localizedDescription }
   }
 

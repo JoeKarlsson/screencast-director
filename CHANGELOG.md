@@ -28,6 +28,11 @@ Each release lists what changed for people using the app or the CLI. The version
 - Joining recordings fails if the joined video can't be read, instead of saving a project with an estimated length.
 - A failed Ask history save, a failed loudness measurement, or a failed undo of a Claude edit that pointed outside the project now shows a notice.
 - An animation image (a logo, a picture) that won't load is named in a warning, like a font that won't, instead of leaving a gap in the clip without a word.
+- Publish, Describe and Ask say how many video frames they couldn't read and why, instead of quietly making fewer thumbnails or reading less screen text; when none can be read, they fail. A Vision error on a camera frame no longer passes for "no face".
+- A recording that can't save Followspot's script, can't stop the screen capture cleanly, or loses writes to its input log shows a notice when it stops.
+- A failed seed or read of the Profiles folder shows an error instead of an empty profile list.
+- `director stock` names each NASA SVS page that didn't load, and `director render` warns when ffmpeg's loudness report can't be read.
+- `director capture` reads the page once its fonts have loaded and its content stops changing, instead of after a fixed 1.5 s.
 
 ### Animations
 - `director animate` warns about text inside an animation that leaves before it can be read: each piece must stay on screen in one stretch for 0.3 s a word plus 0.5 s, and at least 1.5 s, the same bar as annotation labels. A counter ticking up counts as one piece.

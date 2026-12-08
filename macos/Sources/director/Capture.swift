@@ -6,6 +6,20 @@ import WebKit
 /// its logo (an inline SVG or image in the header, else its touch icon) saved to the video's
 /// `animations/logos/` under a name templates can use, and a screenshot of the page in `broll/`.
 enum Capture {
+  /// Resolves once the page is ready to read: its fonts loaded and its DOM quiet for 300 ms (late
+  /// scripts still drawing the header), or after 5 s on a page that never stops changing (a carousel).
+  static let settle = """
+    await document.fonts.ready;
+    await new Promise(resolve => {
+      let quiet;
+      const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(done, 300); });
+      const ceiling = setTimeout(done, 5000);
+      function done() { observer.disconnect(); clearTimeout(quiet); clearTimeout(ceiling); resolve(); }
+      observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+      quiet = setTimeout(done, 300);
+    });
+    """
+
   /// Finds logo candidates, best first: inline SVGs and images marked as a logo or sitting in the
   /// header, then the touch icon and favicons, then the share image. Returns {title, theme, logos}.
   static let probe = """
@@ -97,8 +111,7 @@ enum Capture {
   static func run(_ dir: URL, url: URL, name: String?, log: (String) -> Void) async throws {
     let page = Animate.Page(width: 1440, height: 900)
     try await page.open(url)
-    // Let late scripts and fonts settle before reading the page.
-    try await Task.sleep(nanoseconds: 1_500_000_000)
+    _ = try await page.web.callAsyncJavaScript(settle, contentWorld: .page)
     guard let json = try await page.web.evaluateJavaScript(probe) as? String else { throw DirectorError("couldn't read \(url.absoluteString)") }
     let found = try JSONDecoder().decode(Found.self, from: Data(json.utf8))
     let logoName = name ?? Capture.name(for: url)

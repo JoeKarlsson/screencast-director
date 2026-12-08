@@ -21,7 +21,11 @@ final class ProfileStore: ObservableObject {
 
   /// Lists the profiles again and picks up a default set elsewhere (`director settings`).
   func refresh() {
-    names = library.names()
+    do {
+      names = try library.names()
+    } catch {
+      Notices.shared.show(error, "Couldn't list the profiles in \(library.root.path)")
+    }
     themes = ThemeSources(project: nil).available().filter { !ThemeSources.isBuiltIn($0.name) }
     syncSetting(self, \.defaultName, ProfileLibrary.defaultName)
   }

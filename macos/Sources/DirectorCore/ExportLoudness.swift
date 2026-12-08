@@ -86,7 +86,12 @@ public enum ExportLoudness {
     var attempt = 0
     while true {
       let log = try await run(ffmpeg, encodeArguments(input, partial, filter: applyFilter(pre: pre, values, limit: limit)))
-      report.mode = (try? loudnorm(log))?["normalization_type"]
+      do {
+        report.mode = try loudnorm(log)["normalization_type"]
+      } catch {
+        report.mode = nil
+        report.warnings.append("ffmpeg's loudnorm report from the mastering pass couldn't be read, so whether it normalized dynamically or linearly is unknown: \(error.localizedDescription)")
+      }
       let after = try await measure(partial, ffmpeg: ffmpeg)
       report.after = after
       progress?(0.6 + 0.4 * Double(attempt + 1) / Double(retries + 1))

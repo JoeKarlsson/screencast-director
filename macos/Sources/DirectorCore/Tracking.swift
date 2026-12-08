@@ -71,6 +71,7 @@ public struct Tracking: Equatable, Sendable {
   public static func camera(_ project: Project, video: String) async throws -> Tracking {
     let src = project.dir.appendingPathComponent(video)
     let out = project.dir.appendingPathComponent(fileName)
+    // A cache that can't be read is tracked again (and rewritten) rather than failing.
     if let saved = try? read(out, video: video), let a = modified(out), let b = modified(src), a >= b { return saved }
     FileHandle.standardError.write(Data("Tracking the camera for effects (once per recording)...\n".utf8))
     let tracking = try await find(in: src)

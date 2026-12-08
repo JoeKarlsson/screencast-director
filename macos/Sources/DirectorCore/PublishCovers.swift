@@ -11,7 +11,7 @@ import Vision
 extension Publish {
   /// A 1280x720 thumbnail: brand background, the screen at that moment, the person cut out large on
   /// the left (if there's a face), and the title in the profile's title font.
-  public static func thumbnail(scene: Scene, screen: CGImage, person: CGImage?, title: String) -> CGImage? {
+  public static func thumbnail(scene: Scene, screen: CGImage, person: CGImage?, title: String) throws -> CGImage? {
     let W = 1280.0, H = 720.0
     let look = scene.plan.look ?? Look()
     Fonts.register(look.fontFiles)
@@ -59,7 +59,7 @@ extension Publish {
     CTFrameDraw(frame, ctx)
 
     // Left column: the person, cropped to their outline, standing on the bottom edge.
-    if let person, let cut = cutout(asShown(person, plan: scene.plan)), let cg = CIContext().createCGImage(cut, from: cut.extent), let tight = cropToAlpha(cg) {
+    if let person, let cut = try cutout(asShown(person, plan: scene.plan)), let cg = CIContext().createCGImage(cut, from: cut.extent), let tight = cropToAlpha(cg) {
       let ph = H * 0.94
       var pw = ph * Double(tight.width) / Double(tight.height)
       var drawH = ph

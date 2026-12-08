@@ -26,7 +26,10 @@ public enum ScreenText: Sendable {
   }
 
   /// Reads the text around each click (clicks closer than 0.4 s share a frame), at most `limit`.
-  public static func recognize(_ project: Project, limit: Int = 300, progress: ((Double) -> Void)? = nil) async throws -> [Sample] {
+  /// Frames that can't be read are skipped with a warning in `log`; none readable throws.
+  public static func recognize(
+    _ project: Project, limit: Int = 300, log: (String) -> Void, progress: ((Double) -> Void)? = nil
+  ) async throws -> [Sample] {
     var clicks: [InputEvent] = []
     for c in project.clicks where (0...1).contains(c.x) && (0...1).contains(c.y) {
       if let last = clicks.last, c.t - last.t < 0.4 { continue }
@@ -39,17 +42,24 @@ public enum ScreenText: Sendable {
     gen.requestedTimeToleranceBefore = CMTime(value: 1, timescale: 30)
     gen.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 30)
     var out: [Sample] = []
+    var unread = UnreadFrames()
     for (i, c) in clicks.enumerated() {
       progress?(Double(i) / Double(clicks.count))
-      // Just before the click: what was under the pointer, before the app reacted.
-      guard let frame = try? await gen.image(at: CMTime(seconds: max(0, c.t - 0.05), preferredTimescale: 600)).image else { continue }
-      out.append(Sample(t: c.t, x: c.x, y: c.y, items: read(frame, around: (c.x, c.y))))
+      do {
+        // Just before the click: what was under the pointer, before the app reacted.
+        let frame = try await gen.image(at: CMTime(seconds: max(0, c.t - 0.05), preferredTimescale: 600)).image
+        out.append(Sample(t: c.t, x: c.x, y: c.y, items: try read(frame, around: (c.x, c.y))))
+      } catch {
+        unread.add(error)
+      }
     }
+    try unread.throwIfAllFailed(of: clicks.count)
+    if let w = unread.warning(of: clicks.count, "click frames", "the AI won't know what was clicked there") { log(w) }
     return out
   }
 
   /// Text in a window around a point (a crop reads small UI text better and faster than the frame).
-  static func read(_ image: CGImage, around p: (Double, Double)) -> [Item] {
+  static func read(_ image: CGImage, around p: (Double, Double)) throws -> [Item] {
     let W = Double(image.width), H = Double(image.height)
     let cw = 0.26, ch = 0.14
     let cx = min(max(p.0 - cw / 2, 0), 1 - cw), cy = min(max(p.1 - ch / 2, 0), 1 - ch)
@@ -57,7 +67,7 @@ public enum ScreenText: Sendable {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.usesLanguageCorrection = false
-    try? VNImageRequestHandler(cgImage: crop).perform([request])
+    try VNImageRequestHandler(cgImage: crop).perform([request])
     return (request.results ?? []).compactMap { obs in
       guard let text = obs.topCandidates(1).first?.string.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return nil }
       // Vision boxes are bottom-left origin within the crop.
