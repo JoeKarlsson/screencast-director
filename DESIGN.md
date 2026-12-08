@@ -84,9 +84,17 @@ SF Pro throughout, through text styles or the `Theme` scale. No brand fonts in t
 
 **Spacing scale** (`Theme.Space`): xs 4, s 8, m 12, l 16, xl 24.
 
-On a small window the inspector and transcript can be hidden (toolbar buttons, ⌥⌘I, ⌥⌘T) and the preview keeps `layoutPriority(1)`. On a large display the preview grows with the window; the timeline and inspector keep their sizes.
+## 5. Responsive behavior
 
-## 5. Shapes and depth
+A native Mac app with no CSS and no breakpoints: panes have fixed or min/ideal/max widths and SwiftUI lays the rest out. Read from code only; window resizing was not run for this file.
+
+- **Window minimum:** no explicit window minimum or `windowResizability`; the main `Window` opens at 1440x920 (`macos/Sources/ScreencastDirector/App.swift:18`) and its minimum comes from its content: editor detail `minWidth: 560` (`EditorView.swift:59`), plus the sidebar's min 220 (`Views.swift:44`) and the inspector's min 280 (`Inspector.swift:108`) when they are shown, plus the 360pt transcript pane when it is open (`EditorView.swift:42`).
+- **Shrinking:** the inspector and transcript hide from toolbar buttons (`EditorToolbar.swift:54`, `:56`) or ⌥⌘I / ⌥⌘T, the sidebar collapses like any `NavigationSplitView`, and the preview has `layoutPriority(1)` (`EditorView.swift:107`) so it keeps the most room. The preview always shows the whole frame at the output's aspect ratio (`.aspectRatio(aspect, contentMode: .fit)`, `EditorView.swift:78`) on a dark `white: 0.08` stage, so a vertical 9:16 output pillarboxes and a wide one letterboxes. The timeline is a horizontal `ScrollView` at least as wide as its pane (`TimelineView.swift:28-29`) and scrolls sideways when zoomed in. The home grid reflows its adaptive 230 to 340pt columns (`Home.swift:87`).
+- **Large displays (2560 px and up):** no max content width. The preview grows with the window; the timeline stretches to the pane width; sidebar and inspector stop at their max 360 and 420.
+- **Full screen and split view:** the main window takes the system's default full-screen and Split View behavior (nothing in code opts out). The recording HUD is a `FloatingPanel` at `.statusBar` level with `.fullScreenAuxiliary` and `.canJoinAllSpaces` (`RecordingHUD.swift:19-20`), so Stop stays in reach over a full-screen app. The tour window is resizable and locked to 16:9 (`AppDelegate.swift:364`, `contentAspectRatio`); Keyboard Shortcuts is a fixed 560x600, not resizable (`AppDelegate.swift:382`); Settings sizes to its content.
+- **Touch and pointer:** pointer only. The timeline zooms with a trackpad pinch (`MagnifyGesture`, `TimelineView.swift:36`). Small icon buttons are 24x24pt hit areas (`EditorView.swift:228`, `Notices.swift:59`), standard for a Mac pointer UI.
+
+## 6. Shapes and depth
 
 Radii nest (`Theme.swift`): `corner` 6 (timeline bars, buttons inside controls), `controlCorner` 8 (tiles, controls), `cardCorner` 12 (cards, recording thumbnails), `panelCorner` 16 (panels). All `RoundedRectangle(style: .continuous)`.
 
@@ -98,7 +106,7 @@ Other radii in use outside that scale: 1 (output map segments), 3 and 4 (word hi
 
 **Increase Contrast:** faint fills get a `separatorColor` outline (`ContrastOutline`, `SelectableTile`); unselected timeline bars go to full opacity (`TimelineView+Bars.swift`).
 
-## 6. Components
+## 7. Components
 
 ### Toolbar and menus
 
@@ -174,7 +182,7 @@ A floating panel (`sharingType = .none`, never in the recording): glass card wit
 
 The SwiftUI `Settings` scene (⌘,), tabs General (`gearshape`), Recording (`record.circle`), AI (`sparkles`), Sharing (`link.icloud`), Stock (`photo.stack`), each a `.formStyle(.grouped)` Form.
 
-## 7. Motion
+## 8. Motion
 
 All UI motion comes from `Theme.Motion` (`Theme.swift`); the SwiftLint `Motion tokens` rule (`.swiftlint.yml`) rejects raw `withAnimation`/`.animation(.…)`, springs, `.snappy` and `.bouncy`.
 
@@ -186,7 +194,7 @@ All UI motion comes from `Theme.Motion` (`Theme.swift`); the SwiftLint `Motion t
 
 No springs and no overshoot anywhere. **Reduce Motion:** every token returns `nil`, so changes are instant (`Theme.Motion.reduce` reads `accessibilityDisplayShouldReduceMotion`). Two deliberate exceptions bypass the tokens: the AI-change flash on the timeline fades over `easeOut(duration: 2)` because it is opacity-only and would otherwise vanish unseen (`TimelineView.swift`, with a lint waiver), and the recording widget's mic meter eases `linear(0.08)` (`RecordingHUD.swift`). The loading cover lifts 0.35 s after the first preview is ready (`EditorView.swift` `revealWhenReady`).
 
-## 8. Do's and don'ts
+## 9. Do's and don'ts
 
 There is no DECISIONS.md. These come from `CLAUDE.md`, `.claude/rules/` and the code:
 
@@ -202,13 +210,13 @@ There is no DECISIONS.md. These come from `CLAUDE.md`, `.claude/rules/` and the 
 - **Don't** hard-code RGB for UI chrome; the one custom color (`Theme.animation`) has its own light and dark values.
 - **Don't** give a SwiftUI `Form` in an `NSWindow` a `.zero` content rect: it collapses to its title bar (`.claude/rules/macos-app.md`).
 
-## 9. Example prompts
+## 10. Example prompts
 
 1. "Add a 'Chapters' track to the timeline: add a case to `TimelineTrack` in `DirectorCore/TimelineRows.swift` (24pt like the other optional tracks), give it a label, an SF Symbol (`list.bullet.rectangle`) and a system color in `TimelineParts.swift` and `Theme.swift`, and draw its bars with the existing `bar(...)` helper so it gets the 70% / 85% / 100% opacity states and the selection ring."
 2. "Add a 'Loudness' section to the inspector's Audio tab in `InspectorAudio.swift`: an `InspectorSection` (`.subheadline` semibold header, `card()` box with 12pt corner) with `LabeledContent` rows in `InspectorRowStyle` (78pt `.callout` `.secondary` labels) and a slider; animate the fold with `Theme.Motion.move`, and add a menu item and a `director` command for the same action."
 3. "Show a notice after an export finishes: call `Notices.shared.show(...)` with an action label 'Show in Finder'. It must use the existing glass banner (14pt corner, `floatingShadow()`, green check), arrive with `Theme.Motion.enter` and leave with `Theme.Motion.exit`, and add nothing to the window chrome."
 
-## 10. Known gaps
+## 11. Known gaps
 
 - **Icon-only buttons** each carry an `accessibilityLabel` (audited 2026-12-08 by scanning every `Button` and `Menu` whose label is only an SF Symbol). A new one needs a label as well as `.help`; nothing enforces it yet.
 - **Pressed states** are the system's for standard buttons and **not styled** for the plain-style icon buttons, tiles and cards.
