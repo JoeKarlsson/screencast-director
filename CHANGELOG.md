@@ -2,7 +2,9 @@
 
 Each release lists what changed for people using the app or the CLI. The version lives in `VERSION`; `macos/release.sh` tags it and publishes the build.
 
-## Unreleased
+## 0.4.0 (2026-12-09)
+
+To install: download the zip below, unzip it and drag Screencast Director to Applications. This build isn't notarized by Apple yet, so the first time you open it, go to System Settings › Privacy & Security and click Open Anyway. Speech to text (whisper-cli) comes with the app; Getting Started gives you the command for the model, and for ffmpeg (`brew install ffmpeg`), which every export now uses to master its loudness. To update from 0.3.0, replace the app in Applications; your projects and profiles stay where they are.
 
 ### Look and feel
 - Buttons, toggles and highlights follow the accent color you picked in System Settings instead of a fixed indigo.
@@ -22,6 +24,8 @@ Each release lists what changed for people using the app or the CLI. The version
 ### Accessibility
 - VoiceOver names every icon-only button (close, dismiss, reorder, remove logo, camera corners, white balance refresh, the inspector's choice rows).
 - The flash-frame warning says how long the shot is, where it is, and jumps there; warnings use a warning icon instead of a checkmark.
+- Full Keyboard Access reaches the home screen's recording cards and the Publish sheet's thumbnails, which only opened on a click before. VoiceOver also names the recording widget's buttons, the preview's mute button and the remaining icon-only buttons.
+- Error notices show a red error icon, so they no longer look like warnings.
 
 ### Reliability
 - The secret scan counts a frame it couldn't read as unread (and warns) instead of treating it as clean.
