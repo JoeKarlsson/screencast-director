@@ -52,4 +52,6 @@ git push -q origin "$TAG"
 LATEST="dist/Screencast-Director.zip"
 cp "$ZIP" "$LATEST"
 gh release create "$TAG" "$ZIP" "$LATEST" --title "Screencast Director $VERSION" --notes "$NOTES"
+# The website reads the latest version at build time, so rebuild it to show this one
+gh workflow run site.yml -R JoeKarlsson/screencast-director-site --ref main
 echo "Released $TAG with $ZIP"
