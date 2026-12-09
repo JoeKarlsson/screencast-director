@@ -47,5 +47,9 @@ SHA-256 of $(basename "$ZIP"): \`$SHA\`"
 
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || git tag -a "$TAG" -m "Screencast Director $VERSION"
 git push -q origin "$TAG"
-gh release create "$TAG" "$ZIP" --title "Screencast Director $VERSION" --notes "$NOTES"
+# The same zip under a name without the version, so releases/latest/download/Screencast-Director.zip
+# (the website's Download button) always fetches the newest build
+LATEST="dist/Screencast-Director.zip"
+cp "$ZIP" "$LATEST"
+gh release create "$TAG" "$ZIP" "$LATEST" --title "Screencast Director $VERSION" --notes "$NOTES"
 echo "Released $TAG with $ZIP"
