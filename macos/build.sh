@@ -64,16 +64,4 @@ codesign "${SIGN_FLAGS[@]}" --entitlements Resources/ScreencastDirector.entitlem
 codesign --verify --deep --strict "$APP"
 echo "Built dist/Screencast Director.app ($VERSION, signed: $IDENTITY)"
 
-if [[ "$INSTALL" == 1 ]]; then
-  if pgrep -xq ScreencastDirector; then
-    osascript -e 'tell application "Screencast Director" to quit'
-    for _ in $(seq 1 50); do pgrep -xq ScreencastDirector || break; sleep 0.1; done
-    if pgrep -xq ScreencastDirector; then
-      echo "Screencast Director is still running 5 s after being asked to quit; not replacing it" >&2
-      exit 1
-    fi
-  fi
-  rm -rf "/Applications/Screencast Director.app"
-  ditto "$APP" "/Applications/Screencast Director.app"
-  echo "Installed /Applications/Screencast Director.app"
-fi
+if [[ "$INSTALL" == 1 ]]; then ./install.sh "$APP"; fi
