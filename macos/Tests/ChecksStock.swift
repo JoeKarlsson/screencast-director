@@ -18,7 +18,7 @@ func stockChecks() throws {
   expect(Openverse.recorded("a", in: csvFolder) == nil && Openverse.recorded("b", in: csvFolder) == "ok.mp4", "a license record only names files in its folder")
   let zshrc = csvFolder.appendingPathComponent("victim.txt")
   try Data("ORIGINAL".utf8).write(to: zshrc)
-  try? FileManager.default.createSymbolicLink(atPath: csvFolder.appendingPathComponent(Stock.licenseFile).path, withDestinationPath: zshrc.path)
+  try FileManager.default.createSymbolicLink(atPath: csvFolder.appendingPathComponent(Stock.licenseFile).path, withDestinationPath: zshrc.path)
   let item = Stock.Item(id: "openverse:x", title: "t $(x)", creator: "c", license: "CC0", needsCredit: false, page: "p")
   expect((try? Stock.record(item, file: "x.mp4", in: csvFolder)) == nil && (try? String(contentsOf: zshrc, encoding: .utf8)) == "ORIGINAL",
     "a license row never goes through a symlinked CSV")

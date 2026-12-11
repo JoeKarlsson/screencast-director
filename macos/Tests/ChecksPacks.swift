@@ -53,7 +53,7 @@ func packChecks() throws {
   let linked = tmp.appendingPathComponent("linked")
   try write(##"{"name": "Linked"}"##, "pack.json", in: linked)
   try fm.createDirectory(at: linked.appendingPathComponent("Music"), withIntermediateDirectories: true)
-  try? fm.createSymbolicLink(at: linked.appendingPathComponent("Music/secret.m4a"), withDestinationURL: URL(fileURLWithPath: "/etc/hosts"))
+  try fm.createSymbolicLink(at: linked.appendingPathComponent("Music/secret.m4a"), withDestinationURL: URL(fileURLWithPath: "/etc/hosts"))
   expect(throwsMessage { try Packs.install(linked, into: support) }?.contains("symlink") == true, "a pack with a symlink is refused")
   let odd = tmp.appendingPathComponent("odd")
   try write(##"{"name": "Odd"}"##, "pack.json", in: odd)
@@ -127,7 +127,7 @@ func packChecks() throws {
   expect(throwsMessage { _ = try themes.load("escape") }?.contains("isn't a file") == true, "a theme file outside its folder is refused")
   let linkedTheme = tmp.appendingPathComponent("video2")
   try fm.createDirectory(at: linkedTheme.appendingPathComponent("animations"), withIntermediateDirectories: true)
-  try? fm.createSymbolicLink(at: linkedTheme.appendingPathComponent("animations/themes"), withDestinationURL: tmp)
+  try fm.createSymbolicLink(at: linkedTheme.appendingPathComponent("animations/themes"), withDestinationURL: tmp)
   expect(throwsMessage { _ = try ThemeSources(project: linkedTheme, personal: support.appendingPathComponent("Animations/themes")).freeze("mine") }?.contains("symlink") == true,
     "freezing never writes through a symlinked themes folder")
 

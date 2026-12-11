@@ -370,9 +370,9 @@ struct Checks {
     try FileManager.default.createDirectory(at: hdir, withIntermediateDirectories: true)
     let planURL = hdir.appendingPathComponent("plan.json")
     for i in 0..<8 {
-      try? PlanHistory.snapshot(Data("v\(i)".utf8), planURL: planURL, keep: 5, now: Date(timeIntervalSince1970: 1_000_000 + Double(i)))
+      try PlanHistory.snapshot(Data("v\(i)".utf8), planURL: planURL, keep: 5, now: Date(timeIntervalSince1970: 1_000_000 + Double(i)))
     }
-    try? PlanHistory.snapshot(Data("v7".utf8), planURL: planURL, keep: 5, now: Date(timeIntervalSince1970: 2_000_000))
+    try PlanHistory.snapshot(Data("v7".utf8), planURL: planURL, keep: 5, now: Date(timeIntervalSince1970: 2_000_000))
     let versions = PlanHistory.list(planURL: planURL)
     expect(versions.count == 5, "history keeps the newest 5 (got \(versions.count))")
     expect(
@@ -483,7 +483,7 @@ struct Checks {
     expect(PathSafety.path("screen.mp4", isInside: proj) && PathSafety.path(".checks/1.png", isInside: proj), "relative paths stay inside")
     expect(!PathSafety.path("../other/screen.mp4", isInside: proj) && !PathSafety.path("/etc/passwd", isInside: proj), "parent and absolute paths leave")
     expect(PathSafety.path(proj.path + "/cam.mov", isInside: proj), "an absolute path into the project is inside")
-    try? FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent("link").path, withDestinationPath: "/etc")
+    try FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent("link").path, withDestinationPath: "/etc")
     expect(!PathSafety.path("link/passwd", isInside: proj), "a symlink out of the project leaves")
     var prior = buildPlan(Project(dir: proj, source: src))
     prior.look = Look()
@@ -519,7 +519,7 @@ struct Checks {
     defer { try? FileManager.default.removeItem(at: victim) }
     try Data("keep".utf8).write(to: victim.appendingPathComponent("a.txt"))
     try Data("keep".utf8).write(to: victim.appendingPathComponent("dir/b.txt"))
-    try? FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent(".animations").path, withDestinationPath: "../" + victim.lastPathComponent)
+    try FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent(".animations").path, withDestinationPath: "../" + victim.lastPathComponent)
     var cleanupThrew = false
     do { _ = try prior.removeUnusedAnimationClips(dir: proj) } catch { cleanupThrew = true }
     expect(cleanupThrew, "the clip cleanup refuses a symlinked .animations")
@@ -527,10 +527,10 @@ struct Checks {
     expect((try? PathSafety.ownedFolder(".animations", in: proj)) == nil && (try? PathSafety.ownedFolder("../x", in: proj)) == nil,
       "ownedFolder refuses a symlink and a parent path")
     expect((try? PathSafety.ownedFolder("animations/logos", in: proj)).map { PathSafety.url($0, isInside: proj) } == true, "ownedFolder makes a real folder")
-    try? FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent("broll").path, withDestinationPath: victim.path)
+    try FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent("broll").path, withDestinationPath: victim.path)
     let pick = victim.appendingPathComponent("a.txt")
     expect((try? Project.importFile(pick, into: "broll", dir: proj)) == nil, "an import refuses a symlinked broll/")
-    try? FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent("animations/logos/x.svg").path, withDestinationPath: pick.path)
+    try FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent("animations/logos/x.svg").path, withDestinationPath: pick.path)
     expect((try? PathSafety.ownedFile(proj.appendingPathComponent("animations/logos/x.svg"))) == nil, "ownedFile refuses a symlink")
     // Template names become file names: "../" in one once let `template update` delete any .js file.
     expect(PathSafety.isPlainName("storyboard") && PathSafety.isPlainName("my_hub-2") && !PathSafety.isPlainName("../x") && !PathSafety.isPlainName("a/b")
@@ -800,7 +800,7 @@ struct Checks {
     // Another process's render in progress is kept; one left by a render that died an hour ago isn't.
     let inProgress = ".rendering-123-\(usedClip)", leftover = ".rendering-456-gone.mp4"
     for f in [inProgress, leftover] { FileManager.default.createFile(atPath: clipsDir.appendingPathComponent(f).path, contents: Data()) }
-    try? FileManager.default.setAttributes(
+    try FileManager.default.setAttributes(
       [.modificationDate: Date().addingTimeInterval(-7200)], ofItemAtPath: clipsDir.appendingPathComponent(leftover).path)
     let removed = (try? animPlan.removeUnusedAnimationClips(dir: cleanDir)) ?? nil
     expect(removed.map(Set.init) == ["old.mp4", leftover], "clip cleanup deletes the clip no plan uses and a dead render's leftover (\(removed ?? []))")
