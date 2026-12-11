@@ -144,10 +144,9 @@ if ! press_s; then
   # The key went somewhere else (a text field had focus, or another app took the front). Say where,
   # then try once more, so a lost key press shows up in the log instead of failing the run unexplained.
   echo "S was lost (front: $(osascript -e 'tell application "System Events" to name of first process whose frontmost is true'), focused: $("$AXPRESS" "$PID" focused), Claude box: \"$("$AXPRESS" "$PID" field-value "Ask *")\"); pressing again"
-  press_s || true
+  press_s || fail "S didn't change the clip's speed in plan.json (twice)"
 fi
 speed="$(last_speed)"
-[[ "$speed" != 1 ]] || fail "S didn't change the clip's speed in plan.json (twice)"
 echo "ok: S set the clip to ${speed}x in plan.json"
 
 # 4. ⌘Z undoes it.
@@ -272,7 +271,8 @@ ask() {
   "$AXPRESS" "$PID" type "$1" >/dev/null
   [[ "$("$AXPRESS" "$PID" description "Ask *")" == pressed ]] || fail "no send button in the Claude box"
 }
-last_reply() { python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); print(a[-1]["reply"] if a else "")' "$PROJECT/.history/asks.json" 2>/dev/null || true; }
+# No asks.json until the app saves the first ask; the app writes it atomically, so a read that fails is a real error.
+last_reply() { [[ -f "$PROJECT/.history/asks.json" ]] || return 0; python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); print(a[-1]["reply"] if a else "")' "$PROJECT/.history/asks.json"; }
 echo fail >"$TMP/claude-mode"
 ask "zoom in"
 for _ in $(seq 1 150); do [[ "$(last_reply)" == *"Not signed in"* ]] && break; sleep 0.2; done

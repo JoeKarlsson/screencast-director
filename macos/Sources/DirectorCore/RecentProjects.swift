@@ -19,10 +19,12 @@ public func byLastOpened(_ projects: [URL], opened: [String: Double]) -> [URL] {
 /// The projects the app lists: every project in the projects folder, plus projects elsewhere that
 /// were opened in the app (made with `sd import` or `director join` in another folder), so they stay
 /// findable. A project is a folder with a `source.json`; opened folders that are gone are left out.
-/// Newest first by creation date.
-public func libraryProjects(folder: URL, opened: [String: Double]) -> [URL] {
+/// Newest first by creation date. Makes the projects folder if it's missing; throws when it can't
+/// make or read it, so an unreadable folder isn't shown as an empty library.
+public func libraryProjects(folder: URL, opened: [String: Double]) throws -> [URL] {
   let fm = FileManager.default
-  let inFolder = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+  try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+  let inFolder = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])
   let known = Set(inFolder.map(\.standardizedFileURL.path))
   let elsewhere = opened.keys.filter { !known.contains($0) }.map { URL(fileURLWithPath: $0, isDirectory: true) }
   func created(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }

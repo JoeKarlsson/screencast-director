@@ -870,8 +870,13 @@ struct Checks {
     let notProject = libRoot.appendingPathComponent("folder/notes"), gone = libRoot.appendingPathComponent("other/deleted")
     for d in [inside, outside, notProject] { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
     for d in [inside, outside] { FileManager.default.createFile(atPath: d.appendingPathComponent("source.json").path, contents: Data("{}".utf8)) }
-    let listed = Set(libraryProjects(folder: libRoot.appendingPathComponent("folder"), opened: [outside.path: 1, gone.path: 2, inside.path: 3]).map(\.standardizedFileURL.path))
+    let listedURLs = (try? libraryProjects(folder: libRoot.appendingPathComponent("folder"), opened: [outside.path: 1, gone.path: 2, inside.path: 3])) ?? []
+    let listed = Set(listedURLs.map(\.standardizedFileURL.path))
     expect(listed == [inside.standardizedFileURL.path, outside.standardizedFileURL.path], "the library lists opened projects from other folders, not missing ones or non-projects")
+    let newFolder = libRoot.appendingPathComponent("new/projects")
+    expect((try? libraryProjects(folder: newFolder, opened: [:])) == [] && FileManager.default.fileExists(atPath: newFolder.path), "the library makes a missing projects folder")
+    let fileNotFolder = libRoot.appendingPathComponent("folder/rec/source.json")
+    expect((try? libraryProjects(folder: fileNotFolder, opened: [:])) == nil, "an unreadable projects folder is an error, not an empty library")
     // Thumbnails show the newest export once there is one, else the recording.
     expect(thumbnailVideo(project: inside, source: "screen.mp4").lastPathComponent == "screen.mp4", "a thumbnail shows the recording before any export")
     FileManager.default.createFile(atPath: inside.appendingPathComponent("rec 1920x1080.mp4").path, contents: Data())

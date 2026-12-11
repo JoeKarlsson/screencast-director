@@ -221,9 +221,11 @@ final class Library: ObservableObject {
 
   func refresh() {
     infos = [:]
-    let root = settings.projectsURL
-    try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-    projects = libraryProjects(folder: root, opened: lastOpened)
+    do {
+      projects = try libraryProjects(folder: settings.projectsURL, opened: lastOpened)
+    } catch {
+      Notices.shared.show(error, "Couldn't open the projects folder")
+    }
   }
 
   /// Projects left while still analyzing or exporting; their work keeps running after `close()`.
