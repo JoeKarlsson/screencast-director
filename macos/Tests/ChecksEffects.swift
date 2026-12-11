@@ -6,22 +6,22 @@ import UniformTypeIdentifiers
 // Effects: shader plugins loaded from an effect folder, frozen into the video and drawn per layer.
 // Called from Checks.main; run with macos/test.sh.
 
-private func writeEffect(_ folder: URL, _ name: String, layer: String = "frame", tracking: Bool = false, metal: String, params: String = "[]") {
+private func writeEffect(_ folder: URL, _ name: String, layer: String = "frame", tracking: Bool = false, metal: String, params: String = "[]") throws {
   let dir = folder.appendingPathComponent(name)
-  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-  try? #"{ "title": "\#(name)", "layer": "\#(layer)", "tracking": \#(tracking), "params": \#(params) }"#.write(
+  try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  try #"{ "title": "\#(name)", "layer": "\#(layer)", "tracking": \#(tracking), "params": \#(params) }"#.write(
     to: dir.appendingPathComponent("effect.json"), atomically: true, encoding: .utf8)
-  try? metal.write(to: dir.appendingPathComponent("effect.metal"), atomically: true, encoding: .utf8)
+  try metal.write(to: dir.appendingPathComponent("effect.metal"), atomically: true, encoding: .utf8)
 }
 
-func effectChecks() {
+func effectChecks() throws {
   let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("sd-effects-\(UUID().uuidString)")
   let personal = tmp.appendingPathComponent("Effects"), project = tmp.appendingPathComponent("video")
-  try? FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: tmp) }
   // Red marks the layer's top-left 10 px square (so orientation shows) and is the param elsewhere;
   // green is seconds since the last click / 10; blue is the clip's speed / 4.
-  writeEffect(
+  try writeEffect(
     personal, "probe",
     metal: """
       float4 effect(Layer src, float2 pos, Signals s, constant float *p) {
@@ -30,7 +30,7 @@ func effectChecks() {
       }
       """,
     params: #"[{ "name": "level", "default": 0.25, "min": 0, "max": 1 }]"#)
-  writeEffect(personal, "broken", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return nope; }")
+  try writeEffect(personal, "broken", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return nope; }")
   let sources = EffectSources(project: project, personal: personal)
 
   let src = Project.Source(video: "screen.mp4", width: 1920, height: 1080, duration: 12, captureStart: nil, camera: nil)
@@ -61,7 +61,7 @@ func effectChecks() {
 
   // toCut counts any visible change, not just cuts between clips: here a layout change at source 3 s
   // in a video with one clip (red is toCut / 10, green is cutTime / 10, blue is whether cutIndex is 0).
-  writeEffect(personal, "cutprobe", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return float4(clamp(s.toCut / 10.0, 0.0, 1.0), clamp(s.cutTime / 10.0, 0.0, 1.0), s.cutIndex == 0.0 ? 1.0 : 0.0, 1); }")  // swiftlint:disable:this line_length
+  try writeEffect(personal, "cutprobe", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return float4(clamp(s.toCut / 10.0, 0.0, 1.0), clamp(s.cutTime / 10.0, 0.0, 1.0), s.cutIndex == 0.0 ? 1.0 : 0.0, 1); }")  // swiftlint:disable:this line_length
   do {
     var single = plan
     single.segments = [Segment(start: 0, end: 12, speed: 1)]
@@ -79,7 +79,7 @@ func effectChecks() {
 
   // cutKind names what each change is: back from a cold open is a jump back, a chapter title a new
   // section (red is cutKind / 10, read just before the title, which dims the frame under it).
-  writeEffect(personal, "kindprobe", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return float4(clamp(s.cutKind / 10.0, 0.0, 1.0), 0, 0, 1); }")
+  try writeEffect(personal, "kindprobe", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return float4(clamp(s.cutKind / 10.0, 0.0, 1.0), 0, 0, 1); }")
   do {
     var cold = plan
     cold.segments = [Segment(start: 6, end: 12, speed: 1), Segment(start: 0, end: 6, speed: 1)]
@@ -108,7 +108,7 @@ func effectChecks() {
 
   // Tracking: blobs reach only effects that ask. On the screen they're the pointer (red is the first
   // blob's center x / the layer's width, green its kind / 20, blue how many there are / 4).
-  writeEffect(personal, "blobprobe", layer: "screen", tracking: true,
+  try writeEffect(personal, "blobprobe", layer: "screen", tracking: true,
     metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return s.blobs > 0 ? float4((src.blobs[0].box.x + src.blobs[0].box.z / 2) / s.size.x, src.blobs[0].info.x / 20, s.blobs / 4, 1) : float4(0, 0, 0, 1); }")  // swiftlint:disable:this line_length
   do {
     var still = plan
@@ -158,7 +158,7 @@ func effectChecks() {
   expect(tracking.boxes(at: 1.02).count == 2, "a box missing from the next sample holds for half a step")
   expect(tracking.boxes(at: 3).isEmpty, "no boxes long after the last sample")
   let saved = tmp.appendingPathComponent(Tracking.fileName)
-  try? Tracking.write(tracking, video: "camera.mp4", to: saved)
+  try Tracking.write(tracking, video: "camera.mp4", to: saved)
   let readBack = Result { try Tracking.read(saved, video: "camera.mp4") }
   let same = (try? readBack.get()).flatMap { $0 }.map { back in
     back.samples.count == tracking.samples.count
@@ -174,7 +174,7 @@ func effectChecks() {
   expect((try? Tracking.read(saved, video: "other.mp4")) == .some(nil), "tracking.json for another camera file is found again")
 
   // The frozen copy wins over a later library change.
-  writeEffect(personal, "probe", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return float4(0,0,0,1); }")
+  try writeEffect(personal, "probe", metal: "float4 effect(Layer src, float2 pos, Signals s, constant float *p) { return float4(0,0,0,1); }")
   let frozen = (try? String(contentsOf: project.appendingPathComponent("effects/probe/effect.metal"), encoding: .utf8)) ?? ""
   _ = try? Effects.load([EffectUse(name: "probe")], sources: sources)
   expect(frozen.contains("sinceClick") && frozen == (try? String(contentsOf: project.appendingPathComponent("effects/probe/effect.metal"), encoding: .utf8)),

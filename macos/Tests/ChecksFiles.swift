@@ -4,12 +4,12 @@ import Foundation
 // Project files, export formats, the export queue and publishing helpers. Called from Checks.main;
 // run with macos/test.sh.
 
-func fileAndFormatChecks() {
+func fileAndFormatChecks() throws {
   formatChecks()
-  projectFileChecks()
+  try projectFileChecks()
   exportQueueChecks()
   publishHelperChecks()
-  agentInterfaceChecks()
+  try agentInterfaceChecks()
   shipsNoPersonalLookCheck()
   setupToolChecks()
   // A phone clip shot sideways stores its frames rotated, with the turn in its preferred transform.
@@ -63,9 +63,9 @@ private func shipsNoPersonalLookCheck() {
 }
 
 /// `director validate`: precise problems with JSON paths, harmless overruns as warnings.
-private func planCheckChecks() {
+private func planCheckChecks() throws {
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-validate-\(UUID().uuidString)")
-  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: dir) }
   let (project, draft) = plainPlan(dir, duration: 20)
   var plan = draft
@@ -122,12 +122,12 @@ private func planCheckChecks() {
 }
 
 /// The recorder's status file that `director status` reads.
-private func recordingStatusChecks() {
+private func recordingStatusChecks() throws {
   let file = FileManager.default.temporaryDirectory.appendingPathComponent("sd-status-\(UUID().uuidString)/recording.json")
   defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
   expect((try? RecordingStatus.read(from: file)) == .some(nil), "no status file reads as none")
   let old = URL(fileURLWithPath: "/tmp/Recording 2026-11-04 120000")
-  try? RecordingStatus(state: .drafting, project: old).write(to: file)
+  try RecordingStatus(state: .drafting, project: old).write(to: file)
   let read = try? RecordingStatus.read(from: file)
   expect(read?.state == .drafting && read?.project == old.path && read?.appRunning == true, "a status round-trips, from a running app")
   try? RecordingStatus.projectMoved(from: old, to: URL(fileURLWithPath: "/tmp/2026-11-04 Demo"), file: file)
@@ -175,7 +175,7 @@ private func settingsDriftCheck() {
 }
 
 /// What `director` and `screencastdirector://` links share with the app: links, settings, profiles.
-private func agentInterfaceChecks() {
+private func agentInterfaceChecks() throws {
   func link(_ s: String) -> AppURL? { AppURL.parse(URL(string: s)!) }
   expect(link("screencastdirector://record/start") == .startRecording, "record/start starts a recording")
   expect(link("screencastdirector://record/retake") == .markRetake, "record/retake marks a retake")
@@ -214,8 +214,8 @@ private func agentInterfaceChecks() {
   }
   expect(S3.Config.saved(d) == nil, "no Sharing settings, no saved bucket")
   settingsDriftCheck()
-  planCheckChecks()
-  recordingStatusChecks()
+  try planCheckChecks()
+  try recordingStatusChecks()
 
   // Profiles: seeded, saved from a plan, loaded back by name.
   let root = FileManager.default.temporaryDirectory.appendingPathComponent("sd-profiles-\(UUID().uuidString)")
@@ -230,11 +230,11 @@ private func agentInterfaceChecks() {
   var styled = plan
   styled.style.motion = "snappy"
   styled.music = Music(file: "/tmp/track.m4a")
-  try? library.save(from: styled, project: root, as: "Demo", extras: [])
+  try library.save(from: styled, project: root, as: "Demo", extras: [])
   expect((try? library.names()) == ["Demo", "Personal"], "a saved profile is listed (\(String(describing: try? library.names())))")
   let loaded = try? library.load("Demo")
   expect(loaded?.style.motion == "snappy" && loaded?.music == nil, "a saved profile keeps the style and leaves out music not asked for")
-  expect((try? library.save(from: plan, project: root, as: "../escape", extras: [])) == nil, "a profile name can't leave the profiles folder")
+  expect((try? library.save(from: plan, project: root, as: "../escape", extras: [])) == nil, "a profile name can't leave the profiles folder")  // expected to throw: the check is that it fails
   expect((try? library.load("Missing")) == nil, "loading a missing profile throws")
 }
 
@@ -282,22 +282,22 @@ private func formatChecks() {
   }
 }
 
-private func projectFileChecks() {
+private func projectFileChecks() throws {
   let fm = FileManager.default
   let dir = fm.temporaryDirectory.appendingPathComponent("sd-project-\(UUID().uuidString)")
-  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  try fm.createDirectory(at: dir, withIntermediateDirectories: true)
   defer { try? fm.removeItem(at: dir) }
-  func write(_ name: String, _ text: String) {
-    try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+  func write(_ name: String, _ text: String) throws {
+    try text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
   }
 
   // Loading a recording folder: words, events on the video's clock, motion and the script.
-  write("source.json", #"{"video":"screen.mp4","width":1920,"height":1080,"duration":20,"captureStart":100}"#)
-  write(
+  try write("source.json", #"{"video":"screen.mp4","width":1920,"height":1080,"duration":20,"captureStart":100}"#)
+  try write(
     "transcript.json",
     #"{"segments":[{"words":[{"word":" Hello","start":1,"end":1.5},{"word":"  ","start":2,"end":2.2},{"word":"nostart","end":3}]},"#
       + #"{"words":[{"word":"there","start":4,"end":4.5}]}]}"#)
-  write(
+  try write(
     "events.jsonl",
     [
       #"{"t":101.5,"type":"click","x":0.25,"y":0.75,"label":"Save"}"#,
@@ -307,8 +307,8 @@ private func projectFileChecks() {
       "not json",
       #"{"t":105,"type":"key","label":"⌘S"}"#,
     ].joined(separator: "\n"))
-  write("motion.json", "[[0,0.5],[0.1],[0.2,0.75]]")
-  write("script.md", "# Title\n---\nClick the record button.\n---\n")
+  try write("motion.json", "[[0,0.5],[0.1],[0.2,0.75]]")
+  try write("script.md", "# Title\n---\nClick the record button.\n---\n")
   do {
     let loaded = try Project.load(dir)
     expect(loaded.words.map(\.text) == ["Hello", "there"], "words load trimmed, blank and untimed ones skipped (\(loaded.words.map(\.text)))")
@@ -326,14 +326,14 @@ private func projectFileChecks() {
     let t = Double(i) * 0.05
     return [t, t >= 1.2 && t < 1.5 ? -15 : -60]
   }
-  write("loudness.json", String(data: (try? JSONSerialization.data(withJSONObject: levels)) ?? Data(), encoding: .utf8) ?? "")
+  try write("loudness.json", String(data: (try? JSONSerialization.data(withJSONObject: levels)) ?? Data(), encoding: .utf8) ?? "")
   let snapped = try? Project.load(dir)
   expect(snapped.map { abs($0.words[0].start - 1.2) < 0.06 && abs($0.words[0].end - 1.5) < 0.06 } == true,
     "cached loudness snaps word edges (\(snapped?.words.first.map { "\($0.start)-\($0.end)" } ?? "none"))")
   // An imported video has no capture clock, so its input log can't be placed.
-  write("source.json", #"{"video":"screen.mp4","width":1920,"height":1080,"duration":20}"#)
+  try write("source.json", #"{"video":"screen.mp4","width":1920,"height":1080,"duration":20}"#)
   expect((try? Project.load(dir))?.events.isEmpty == true, "no capture start, no events")
-  write("source.json", "{")
+  try write("source.json", "{")
   expect((try? Project.load(dir)) == nil, "a broken source.json fails to load")
 
   // motion.json and loudness.json: [[t, value]] samples round-trip; a missing file is nil and one

@@ -92,9 +92,9 @@ func spin(_ seconds: Double, until done: () -> Bool = { false }) {
 
 @main
 struct Playback {
-  static func main() {
+  static func main() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-playback-\(getpid())")
-    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: dir) }
 
     var built: BuiltComposition?

@@ -34,7 +34,7 @@ private func solidPNG(red: Double, green: Double, blue: Double, width: Int, heig
   return url.path
 }
 
-func sceneDrawingChecks() {
+func sceneDrawingChecks() throws {
   let gray = [0.5, 0.5, 0.5]
   let screen = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: CGRect(x: 0, y: 0, width: 1920, height: 1080))
   let src = Project.Source(video: "screen.mp4", width: 1920, height: 1080, duration: 12, captureStart: nil, camera: nil)
@@ -439,11 +439,11 @@ func sceneDrawingChecks() {
   expect(mutedGain > 1.1 && mutedGain > strongGain, "vibrance favors muted colors (\(mutedGain) vs \(strongGain))")
   // A .cube LUT: an inverting 2x2x2 table turns the gray's complement, from a file in the project.
   let lutDir = FileManager.default.temporaryDirectory.appendingPathComponent("lut-check-\(UUID().uuidString)")
-  try? FileManager.default.createDirectory(at: lutDir.appendingPathComponent("luts"), withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(at: lutDir.appendingPathComponent("luts"), withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: lutDir) }
   var cube = "TITLE \"invert\"\n# comment\nLUT_3D_SIZE 2\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n"
   for b in 0..<2 { for g in 0..<2 { for r in 0..<2 { cube += "\(1 - r) \(1 - g) \(1 - b)\n" } } }
-  try? cube.write(to: lutDir.appendingPathComponent("luts/invert.cube"), atomically: true, encoding: .utf8)
+  try cube.write(to: lutDir.appendingPathComponent("luts/invert.cube"), atomically: true, encoding: .utf8)
   func lutScene(_ path: String) -> Scene {
     var p = base
     p.camera = Plan.Camera(video: "camera.mov", offset: 0)

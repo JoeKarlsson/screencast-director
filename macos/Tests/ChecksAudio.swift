@@ -134,9 +134,9 @@ private func musicCarveChecks() {
     "the carve's depth is full while talking and releases over 0.25 s after (\(d[9]), \(d[21]), \(d[23]))")
 
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-carve-\(UUID().uuidString)")
-  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: dir) }
   do {
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     // The voice talks for the first second only; a 1600 Hz tone dips there, a 100 Hz one doesn't.
     let cut = [MusicCarve.Band(hz: 1600, gainDB: -6, q: 1.4)]
     let tap = { try MusicCarve.tap(bands: cut, speech: [(0, 1)], frames: 60, fps: 30) }
@@ -322,9 +322,9 @@ private func gainTapChecks() {
   expect(curved.gain(at: 5) == 0.5 && curved.gain(at: -1) == 2, "the curve holds its ends")
 
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-audio-tap-\(UUID().uuidString)")
-  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: dir) }
   do {
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     // A 2 s 1 kHz tone at -26 dB RMS, through the tap the preview and export use.
     let tone = dir.appendingPathComponent("tone.caf")
     try writeTone(tone, seconds: 2, sine(1000, db: -26))
@@ -388,9 +388,9 @@ private func voiceCleanupChecks() {
 
   // The filter fallback end to end: a 3 s mono file, room noise, a second of voice, room noise.
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-voice-clean-\(UUID().uuidString)")
-  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: dir) }
   do {
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let src = dir.appendingPathComponent("screen.caf"), out = dir.appendingPathComponent(VoiceCleanup.fileName)
     let room = sine(300, db: -60), talk = sine(300, db: -20)
     try writeTone(src, seconds: 3) { $0 >= 48000 && $0 < 96000 ? talk($0) : room($0) }

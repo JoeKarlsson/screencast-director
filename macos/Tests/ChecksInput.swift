@@ -3,7 +3,7 @@ import Foundation
 
 // The input log's event records (DirectorCore/InputEvents.swift, written by the app's InputTap),
 // checked with synthetic events, and read back through Project.loadEvents.
-func inputEventChecks() {
+func inputEventChecks() throws {
   let screen = CGRect(x: 0, y: 0, width: 2000, height: 1000)
   func key(_ code: CGKeyCode, _ flags: CGEventFlags = [], repeating: Bool = false) -> CGEvent {
     let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true)!
@@ -50,7 +50,7 @@ func inputEventChecks() {
     InputEvents.record(.keyDown, key(35, [.maskCommand, .maskShift]), t: 102.5, bounds: screen)!,
     InputEvents.record(.keyDown, key(35), t: 150, bounds: screen)!,  // after the recording ends
   ].compactMap { try? InputEvents.jsonLine($0) }.reduce(Data(), +)
-  try? lines.write(to: log)
+  try lines.write(to: log)
   let source = Project.Source(video: "screen.mp4", width: 2000, height: 1000, duration: 10, captureStart: 100, camera: nil)
   let events = Project.loadEvents(log, source: source)
   expect(events.map(\.t) == [1, 2.5] && events.map(\.type) == [.click, .key], "the engine reads clicks and keys at their times (\(events))")

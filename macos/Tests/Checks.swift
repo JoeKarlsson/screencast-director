@@ -62,14 +62,19 @@ func animationScripts(_ animations: URL) -> JSContext {
 @main
 struct Checks {
   static func main() {
-    runChecks()
+    do {
+      try runChecks()
+    } catch {
+      failures += 1
+      print("FAIL: a check's setup threw: \(error)")
+    }
     print(failures == 0 ? "All checks passed." : "\(failures) check(s) failed.")
     exit(failures == 0 ? 0 : 1)
   }
 
   /// Every check. Its own function so the temp folders its `defer`s remove are gone before `exit`,
   /// which skips any `defer` still pending.
-  static func runChecks() {
+  static func runChecks() throws {
     let fps = 30
     let segs = [Segment(start: 0, end: 2, speed: 1), Segment(start: 5, end: 11, speed: 3), Segment(start: 12, end: 13, speed: 1)]
     let m = mapSegments(segs, fps: fps)
@@ -362,7 +367,7 @@ struct Checks {
 
     // Plan history: snapshots skip duplicates and keep only the newest N.
     let hdir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-history-check-\(UUID().uuidString)")
-    try? FileManager.default.createDirectory(at: hdir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: hdir, withIntermediateDirectories: true)
     let planURL = hdir.appendingPathComponent("plan.json")
     for i in 0..<8 {
       try? PlanHistory.snapshot(Data("v\(i)".utf8), planURL: planURL, keep: 5, now: Date(timeIntervalSince1970: 1_000_000 + Double(i)))
@@ -473,7 +478,7 @@ struct Checks {
 
     // PathSafety: an AI edit can't point the plan's files outside the project.
     let proj = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("sd-pathsafety-\(UUID().uuidString)")
-    try? FileManager.default.createDirectory(at: proj, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: proj, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: proj) }
     expect(PathSafety.path("screen.mp4", isInside: proj) && PathSafety.path(".checks/1.png", isInside: proj), "relative paths stay inside")
     expect(!PathSafety.path("../other/screen.mp4", isInside: proj) && !PathSafety.path("/etc/passwd", isInside: proj), "parent and absolute paths leave")
@@ -510,10 +515,10 @@ struct Checks {
 
     // A project someone sent can ship its working folders as symlinks: nothing is written or deleted through one.
     let victim = proj.deletingLastPathComponent().appendingPathComponent("sd-victim-\(UUID().uuidString)")
-    try? FileManager.default.createDirectory(at: victim.appendingPathComponent("dir"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: victim.appendingPathComponent("dir"), withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: victim) }
-    try? Data("keep".utf8).write(to: victim.appendingPathComponent("a.txt"))
-    try? Data("keep".utf8).write(to: victim.appendingPathComponent("dir/b.txt"))
+    try Data("keep".utf8).write(to: victim.appendingPathComponent("a.txt"))
+    try Data("keep".utf8).write(to: victim.appendingPathComponent("dir/b.txt"))
     try? FileManager.default.createSymbolicLink(atPath: proj.appendingPathComponent(".animations").path, withDestinationPath: "../" + victim.lastPathComponent)
     var cleanupThrew = false
     do { _ = try prior.removeUnusedAnimationClips(dir: proj) } catch { cleanupThrew = true }
@@ -531,8 +536,8 @@ struct Checks {
     expect(PathSafety.isPlainName("storyboard") && PathSafety.isPlainName("my_hub-2") && !PathSafety.isPlainName("../x") && !PathSafety.isPlainName("a/b")
       && !PathSafety.isPlainName(""), "plain names")
     let templateLib = proj.appendingPathComponent("lib")
-    try? FileManager.default.createDirectory(at: templateLib.appendingPathComponent("templates"), withIntermediateDirectories: true)
-    try? Data("//".utf8).write(to: victim.appendingPathComponent("keep.js"))
+    try FileManager.default.createDirectory(at: templateLib.appendingPathComponent("templates"), withIntermediateDirectories: true)
+    try Data("//".utf8).write(to: victim.appendingPathComponent("keep.js"))
     let sources = AnimationSources(project: proj, builtIn: templateLib, personal: templateLib)
     let traversal = String(repeating: "../", count: 30) + victim.appendingPathComponent("keep").path.dropFirst()
     expect(sources.libraryFolder(for: traversal) == nil && sources.script(traversal) == nil, "a ../ template name finds nothing")
@@ -703,18 +708,18 @@ struct Checks {
     // A Lottie file comes from the first folder with it, never from outside one, and its contents name the clip.
     let lottieRoot = FileManager.default.temporaryDirectory.appendingPathComponent("sd-lottie-\(UUID().uuidString)")
     let lottieVideo = AnimationSources.videoFolder(lottieRoot).appendingPathComponent("lottie")
-    try? FileManager.default.createDirectory(at: lottieVideo, withIntermediateDirectories: true)
-    try? Data("{\"op\": 60}".utf8).write(to: lottieVideo.appendingPathComponent("a.json"))
+    try FileManager.default.createDirectory(at: lottieVideo, withIntermediateDirectories: true)
+    try Data("{\"op\": 60}".utf8).write(to: lottieVideo.appendingPathComponent("a.json"))
     let lottieSources = AnimationSources(project: lottieRoot, builtIn: lottieRoot, personal: lottieRoot)
     expect(lottieSources.lottie("a.json") != nil && lottieSources.lottie("../lottie/a.json") == nil, "a Lottie is found by name only")
     let playing = Animation(start: 0, end: 4, template: "lottie", data: .object(["lottie": .string("a.json")]))
     let lottieClip = playing.clipPath(out1080, dir: lottieRoot)
-    try? Data("{\"op\": 90}".utf8).write(to: lottieVideo.appendingPathComponent("a.json"))
+    try Data("{\"op\": 90}".utf8).write(to: lottieVideo.appendingPathComponent("a.json"))
     expect(playing.clipPath(out1080, dir: lottieRoot) != lottieClip, "editing the video's Lottie file renders a new clip")
     // Listing reads only real Lotties, the video's copy first; adding one checks it and never replaces a different file.
     let lottieLibrary = lottieRoot.appendingPathComponent("library")
     let real = lottieRoot.appendingPathComponent("wave.json")
-    try? Data(#"{"fr": 30, "ip": 0, "op": 45, "w": 100, "h": 100, "layers": [], "loop": false, "meta": {"d": "A wave"}}"#.utf8).write(to: real)
+    try Data(#"{"fr": 30, "ip": 0, "op": 45, "w": 100, "h": 100, "layers": [], "loop": false, "meta": {"d": "A wave"}}"#.utf8).write(to: real)
     let libSources = AnimationSources(project: lottieRoot, builtIn: lottieRoot, personal: lottieLibrary)
     expect(libSources.lotties().isEmpty, "a .json that isn't a Lottie isn't listed")
     let toLibrary = try? libSources.addLottie(real, toLibrary: true)
@@ -725,7 +730,7 @@ struct Checks {
         && libSources.lotties().map(\.origin) == [.video],
       "an added Lottie lists from the video first, with its description, length and loop (\(String(describing: added)))")
     expect((try? libSources.addLottie(lottieVideo.appendingPathComponent("a.json"))) == nil, "a file that isn't a Lottie is refused")
-    try? Data(#"{"fr": 30, "op": 90, "w": 100, "h": 100, "layers": []}"#.utf8).write(to: real)
+    try Data(#"{"fr": 30, "op": 90, "w": 100, "h": 100, "layers": []}"#.utf8).write(to: real)
     expect((try? libSources.addLottie(real)) == nil, "a different file never replaces the video's Lottie of that name")
     let bundledTemplates = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../Resources/animations/templates")
     expect(AnimationTemplate.all(in: bundledTemplates).first { $0.name == "lottie" }?.make(start: 0, end: 2).overlay == true,
@@ -785,10 +790,10 @@ struct Checks {
     // Clip cleanup deletes clips no plan uses, but keeps everything while plan.json is half-written.
     let cleanDir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-anim-clean-\(UUID().uuidString)")
     let clipsDir = cleanDir.appendingPathComponent(".animations")
-    try? FileManager.default.createDirectory(at: clipsDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: clipsDir, withIntermediateDirectories: true)
     let usedClip = (anim.clipPath(animPlan.animationOutput, dir: cleanDir, look: animPlan.look, safeTop: animPlan.animationSafeTop) as NSString).lastPathComponent
     for f in [usedClip, "old.mp4"] { FileManager.default.createFile(atPath: clipsDir.appendingPathComponent(f).path, contents: Data()) }
-    try? Data("{ \"segments\": [".utf8).write(to: cleanDir.appendingPathComponent("plan.json"))
+    try Data("{ \"segments\": [".utf8).write(to: cleanDir.appendingPathComponent("plan.json"))
     expect((try? animPlan.removeUnusedAnimationClips(dir: cleanDir)) == .some(nil), "clip cleanup is skipped while plan.json doesn't load")
     expect(FileManager.default.fileExists(atPath: clipsDir.appendingPathComponent("old.mp4").path), "a half-written plan.json deletes no clips")
     try? FileManager.default.removeItem(at: cleanDir.appendingPathComponent("plan.json"))
@@ -819,15 +824,15 @@ struct Checks {
     let lib = FileManager.default.temporaryDirectory.appendingPathComponent("sd-anim-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: lib) }
     let builtInDir = lib.appendingPathComponent("app"), personalDir = lib.appendingPathComponent("me"), video = lib.appendingPathComponent("video")
-    func writeTemplate(_ folder: URL, _ name: String, _ title: String, script: String) {
-      try? FileManager.default.createDirectory(at: folder.appendingPathComponent("templates"), withIntermediateDirectories: true)
+    func writeTemplate(_ folder: URL, _ name: String, _ title: String, script: String) throws {
+      try FileManager.default.createDirectory(at: folder.appendingPathComponent("templates"), withIntermediateDirectories: true)
       let manifest = #"{"name":"\#(name)","title":"\#(title)","summary":"","length":10,"fields":[],"cues":[],"data":{}}"#
-      try? manifest.write(to: folder.appendingPathComponent("templates/\(name).json"), atomically: true, encoding: .utf8)
-      try? script.write(to: folder.appendingPathComponent("templates/\(name).js"), atomically: true, encoding: .utf8)
+      try manifest.write(to: folder.appendingPathComponent("templates/\(name).json"), atomically: true, encoding: .utf8)
+      try script.write(to: folder.appendingPathComponent("templates/\(name).js"), atomically: true, encoding: .utf8)
     }
-    writeTemplate(builtInDir, "hub", "Hub (app)", script: "// v1")
-    writeTemplate(personalDir, "mine", "Mine", script: "// mine")
-    try? FileManager.default.createDirectory(at: video, withIntermediateDirectories: true)
+    try writeTemplate(builtInDir, "hub", "Hub (app)", script: "// v1")
+    try writeTemplate(personalDir, "mine", "Mine", script: "// mine")
+    try FileManager.default.createDirectory(at: video, withIntermediateDirectories: true)
     let animSrc = AnimationSources(project: video, builtIn: builtInDir, personal: personalDir)
     expect(Set(animSrc.templates().map(\.template.name)) == ["hub", "mine"] && animSrc.template("mine")?.origin == .personal, "templates come from every folder")
     let hubAnim = Animation(start: 0, end: 10, template: "hub", data: .object([:]))
@@ -846,11 +851,11 @@ struct Checks {
     expect(arranged.clipPath(out1080, dir: video) == frozen, "an empty layout keeps the clip's name")
     arranged.layout = ["head-1": Animation.Piece(x: 0.1)]
     expect(arranged.clipPath(out1080, dir: video) != frozen, "moving a text piece re-renders it")
-    try? "// v2".write(to: builtInDir.appendingPathComponent("templates/hub.js"), atomically: true, encoding: .utf8)
+    try "// v2".write(to: builtInDir.appendingPathComponent("templates/hub.js"), atomically: true, encoding: .utf8)
     expect(animSrc.differsFromLibrary("hub") && hubAnim.clipPath(out1080, dir: video) == frozen, "a library change offers an update but doesn't touch the video")
     try? animSrc.updateFromLibrary("hub")
     expect(!animSrc.differsFromLibrary("hub") && hubAnim.clipPath(out1080, dir: video) != frozen, "updating takes the new version and re-renders")
-    try? "// edited here".write(to: video.appendingPathComponent("animations/templates/hub.js"), atomically: true, encoding: .utf8)
+    try "// edited here".write(to: video.appendingPathComponent("animations/templates/hub.js"), atomically: true, encoding: .utf8)
     try? animSrc.saveToPersonal("hub")
     expect(animSrc.libraryFolder(for: "hub") == personalDir && !animSrc.differsFromLibrary("hub"), "saving puts the video's version in the personal library")
 
@@ -868,7 +873,7 @@ struct Checks {
     let libRoot = FileManager.default.temporaryDirectory.appendingPathComponent("lib-\(UUID().uuidString)")
     let inside = libRoot.appendingPathComponent("folder/rec"), outside = libRoot.appendingPathComponent("other/plant-rack")
     let notProject = libRoot.appendingPathComponent("folder/notes"), gone = libRoot.appendingPathComponent("other/deleted")
-    for d in [inside, outside, notProject] { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
+    for d in [inside, outside, notProject] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
     for d in [inside, outside] { FileManager.default.createFile(atPath: d.appendingPathComponent("source.json").path, contents: Data("{}".utf8)) }
     let listedURLs = (try? libraryProjects(folder: libRoot.appendingPathComponent("folder"), opened: [outside.path: 1, gone.path: 2, inside.path: 3])) ?? []
     let listed = Set(listedURLs.map(\.standardizedFileURL.path))
@@ -884,7 +889,7 @@ struct Checks {
     expect(thumbnailVideo(project: inside, source: "screen.mp4").lastPathComponent == "rec 1920x1080.mp4", "a thumbnail shows the export, not other videos")
     // New exports go in publish/; older ones loose in the project folder still count.
     let published = exportURL(dir: inside)
-    try? FileManager.default.createDirectory(at: published.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: published.deletingLastPathComponent(), withIntermediateDirectories: true)
     FileManager.default.createFile(atPath: published.path, contents: Data())
     expect(published.deletingLastPathComponent().lastPathComponent == "publish", "exports go in the publish folder")
     expect(Set(exportFiles(project: inside).map(\.lastPathComponent)) == ["rec 1920x1080.mp4", "rec.mp4"], "exports are found in publish/ and the project folder")
@@ -1004,7 +1009,7 @@ struct Checks {
     noteAnim.sticker = Animation.Sticker(x: 0.2, y: 0.25, w: 0.4, rotation: 3)
     notePlan.animations = [noteAnim]
     let noteClip = noteDir.appendingPathComponent(noteAnim.clipPath(in: notePlan, dir: noteDir))
-    try? FileManager.default.createDirectory(at: noteClip.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: noteClip.deletingLastPathComponent(), withIntermediateDirectories: true)
     FileManager.default.createFile(atPath: noteClip.path, contents: Data())
     let noteIns = notePlan.animationInserts(dir: noteDir).first?.insert
     expect(noteIns.map { $0.isSticker && $0.x == 0.2 && $0.y == 0.25 && $0.w == 0.4 && $0.rotation == 3 } == true, "a sticker animation plays as a sticker insert in its place")
@@ -1153,7 +1158,7 @@ struct Checks {
     let titlePose = hs.placedPose(placedTitle, .full, titleBox)
     expect(abs(titleBox.midX + titlePose.dx * titleBox.width - wanted.midX) < 1 && titlePose.scale == 1.5, "the renderer draws the title where its handle is")
     let markDir = FileManager.default.temporaryDirectory.appendingPathComponent("handles-\(UUID().uuidString)")
-    try? FileManager.default.createDirectory(at: markDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: markDir, withIntermediateDirectories: true)
     if let logo = Scene.context(40, 20)?.makeImage(), let dest = CGImageDestinationCreateWithURL(markDir.appendingPathComponent("logo.png") as CFURL, "public.png" as CFString, 1, nil) {
       CGImageDestinationAddImage(dest, logo, nil)
       CGImageDestinationFinalize(dest)
@@ -1252,7 +1257,7 @@ struct Checks {
     expect(describe(p, graded).contains("WARNING: camera LUT luts/look.cube isn't applied"), "describe warns about a LUT it can't read")
     // Fonts: a file that isn't a font and a name that isn't installed are warned about; an installed one isn't.
     let notAFont = FileManager.default.temporaryDirectory.appendingPathComponent("sd-not-a-font-\(UUID().uuidString).ttf")
-    try? Data("nope".utf8).write(to: notAFont)
+    try Data("nope".utf8).write(to: notAFont)
     defer { try? FileManager.default.removeItem(at: notAFont) }
     // The preview and an export register fonts at once; many threads at once must not crash or lose a result.
     let raceFonts = (0..<64).map { "\(notAFont.path).\($0)" }
@@ -1351,31 +1356,31 @@ struct Checks {
 
     laterChecks()
 
-    fileAndFormatChecks()
-    sceneDrawingChecks()
+    try fileAndFormatChecks()
+    try sceneDrawingChecks()
     scribbleChecks()
-    packChecks()
-    audioChecks()
-    stockChecks()
+    try packChecks()
+    try audioChecks()
+    try stockChecks()
     editorActionChecks()
     recordedBrollChecks()
     reorderChecks()
-    planFileChecks()
-    planCheckExtraChecks()
+    try planFileChecks()
+    try planCheckExtraChecks()
     polishChecks()
     templateLintChecks()
     retentionChecks()
     faceCoverChecks()
     scanPolishChecks()
     wordCheckChecks()
-    claudeEditChecks()
+    try claudeEditChecks()
     timelineRowChecks()
     punchInChecks()
     checkEditChecks()
     flashChecks()
     coverChecks()
-    inputEventChecks()
-    effectChecks()
+    try inputEventChecks()
+    try effectChecks()
     safeAreaChecks()
     cameraFormatChecks()
     contactSheetChecks()

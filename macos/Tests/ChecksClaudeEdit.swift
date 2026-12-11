@@ -3,7 +3,7 @@ import Foundation
 // The Claude box's `claude -p` arguments and the session a follow-up ask resumes. Called from
 // Checks.main; run with macos/test.sh.
 
-func claudeEditChecks() {
+func claudeEditChecks() throws {
   let fresh = ClaudeEdit.arguments(instruction: "cut the intro", systemPrompt: "rules", director: "'/A/director'", resume: nil)
   expect(Array(fresh.prefix(2)) == ["-p", "cut the intro"], "the instruction is the prompt")
   expect(!fresh.contains("--resume"), "a first ask starts a new session")
@@ -37,7 +37,7 @@ func claudeEditChecks() {
   expect(ClaudeEdit.events(failed, director: "/d/director") == [.result(id: "t1", failed: true)], "a failed tool result marks its step failed")
   expect(ClaudeEdit.events(worked, director: "/d/director") == [.result(id: "t2", failed: false)], "a tool result without is_error worked")
   expect(ClaudeEdit.events(#"{"type":"user","message":{"content":[{"type":"text","text":"the prompt"}]}}"#, director: "") == [], "the user's own text isn't the AI's reply")
-  askCheckpointChecks()
+  try askCheckpointChecks()
   editPromptCoverageChecks()
 }
 
@@ -46,29 +46,29 @@ func claudeEditChecks() {
 /// items on that item's line.
 /// Rewinding to before an ask: the plan saved when it started comes back, it and later asks are
 /// marked rewound, other asks' keys are kept, and old asks without a saved plan say so.
-func askCheckpointChecks() {
+func askCheckpointChecks() throws {
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-asks-\(UUID().uuidString)")
-  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: dir) }
   let planURL = dir.appendingPathComponent("plan.json")
   let src = Project.Source(video: "screen.mp4", width: 1920, height: 1080, duration: 12, captureStart: nil, camera: nil)
   var plan = buildPlan(Project(dir: dir, source: src))
   plan.segments = [Segment(start: 0, end: 12, speed: 1)]
-  try? plan.write(to: planURL)
+  try plan.write(to: planURL)
   let first = UUID(), second = UUID(), gone = UUID()
-  try? AskCheckpoints.save(planURL: planURL, id: first)
+  try AskCheckpoints.save(planURL: planURL, id: first)
   plan.cut(range: 2..<4)
-  try? plan.write(to: planURL)
-  try? AskCheckpoints.save(planURL: planURL, id: second)
-  try? AskCheckpoints.save(planURL: planURL, id: gone)
+  try plan.write(to: planURL)
+  try AskCheckpoints.save(planURL: planURL, id: second)
+  try AskCheckpoints.save(planURL: planURL, id: gone)
   plan.cut(range: 6..<8)
-  try? plan.write(to: planURL)
+  try plan.write(to: planURL)
   let asks: [[String: Any]] = [
     ["instruction": "from before rewinding", "reply": "ok"],
     ["id": first.uuidString, "instruction": "cut the intro", "reply": "done", "seconds": 4],
     ["id": second.uuidString, "instruction": "tighten", "reply": "done"],
   ]
-  try? JSONSerialization.data(withJSONObject: asks).write(to: AskCheckpoints.asksURL(planURL: planURL))
+  try JSONSerialization.data(withJSONObject: asks).write(to: AskCheckpoints.asksURL(planURL: planURL))
 
   try? AskCheckpoints.prune(keeping: [first, second], planURL: planURL)
   expect(!AskCheckpoints.exists(before: gone, planURL: planURL) && AskCheckpoints.exists(before: first, planURL: planURL), "pruning drops only asks no longer kept")

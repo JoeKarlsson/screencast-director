@@ -4,9 +4,9 @@ import Foundation
 // in ChecksFiles): keys the decoder ignores, eases and presets, items too short to read, and
 // describe's warnings. Called from Checks.main; run with macos/test.sh.
 
-func planCheckExtraChecks() {
+func planCheckExtraChecks() throws {
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("sd-validate-extra-\(UUID().uuidString)")
-  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
   defer { try? FileManager.default.removeItem(at: dir) }
   let project = Project(dir: dir, source: Project.Source(video: "screen.mp4", width: 1920, height: 1080, duration: 30, captureStart: nil, camera: nil))
   var plan = buildPlan(project)

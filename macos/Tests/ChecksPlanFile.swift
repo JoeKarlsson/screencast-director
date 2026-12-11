@@ -3,7 +3,7 @@ import Foundation
 // plan.json loading: fields missing from an older plan or one written by hand take defaults instead
 // of failing to load, and saving writes the same JSON back. Called from Checks.main; run with macos/test.sh.
 
-func planFileChecks() {
+func planFileChecks() throws {
   let src = Project.Source(video: "screen.mp4", width: 1920, height: 1080, duration: 30, captureStart: nil, camera: nil)
   var plan = buildPlan(Project(dir: URL(fileURLWithPath: "/tmp/sd-plan-file"), source: src))
   plan.callouts = [Callout(start: 2, end: 3, text: "Hi")]
@@ -96,10 +96,10 @@ func planFileChecks() {
   expect(badLook.badColors.count == 1 && badLook.badColors[0].contains("look.accent"), "a non-hex accent is reported (\(badLook.badColors))")
   let lib = FileManager.default.temporaryDirectory.appendingPathComponent("sd-broken-lib-\(UUID().uuidString)")
   defer { try? FileManager.default.removeItem(at: lib) }
-  try? FileManager.default.createDirectory(at: lib.appendingPathComponent("templates"), withIntermediateDirectories: true)
-  try? FileManager.default.createDirectory(at: lib.appendingPathComponent("logos"), withIntermediateDirectories: true)
-  try? Data("{ not json".utf8).write(to: lib.appendingPathComponent("templates/broken.json"))
-  try? Data("[1, 2]".utf8).write(to: lib.appendingPathComponent("logos/logos.json"))
+  try FileManager.default.createDirectory(at: lib.appendingPathComponent("templates"), withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(at: lib.appendingPathComponent("logos"), withIntermediateDirectories: true)
+  try Data("{ not json".utf8).write(to: lib.appendingPathComponent("templates/broken.json"))
+  try Data("[1, 2]".utf8).write(to: lib.appendingPathComponent("logos/logos.json"))
   let broken = AnimationSources(project: nil, builtIn: lib, personal: lib)
   expect(broken.templateProblems().contains { $0.contains("broken.json") }, "an unreadable template manifest is named")
   expect((try? broken.logos()) == nil, "a broken logos.json throws instead of losing every logo")

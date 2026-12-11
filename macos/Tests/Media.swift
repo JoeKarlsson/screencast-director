@@ -114,9 +114,9 @@ func folder(_ root: URL, _ name: String) throws -> URL {
 
 @main
 struct Media {
-  static func main() async {
+  static func main() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("sd-media-\(getpid())")
-    try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     await runChecks(root)
     // exit skips pending defers, so remove the folder first.
     try? FileManager.default.removeItem(at: root)
